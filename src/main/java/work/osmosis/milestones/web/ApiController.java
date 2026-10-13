@@ -57,7 +57,7 @@ public class ApiController {
         return list();
     }
 
-    /** Changes only the fields sent: title, note, due ("" or null clears it), reached (true/false). */
+    /** Changes only the fields sent: title, note, start and due ("" or null clears either), reached (true/false). */
     @PatchMapping("/api/milestones/{id}")
     public Map<String, Object> change(@PathVariable long id, @RequestBody Map<String, Object> body) {
         Milestone m = milestone(id);
@@ -66,6 +66,9 @@ public class ApiController {
         }
         if (body.containsKey("note")) {
             m.setNote(note(body.get("note")));
+        }
+        if (body.containsKey("start")) {
+            m.setStartOn(date(body.get("start")));
         }
         if (body.containsKey("due")) {
             m.setDue(date(body.get("due")));
@@ -185,6 +188,7 @@ public class ApiController {
         out.put("id", m.getId());
         out.put("title", m.getTitle());
         out.put("note", m.getNote());
+        out.put("start", m.getStartOn() == null ? null : m.getStartOn().toString());
         out.put("due", m.getDue() == null ? null : m.getDue().toString());
         out.put("createdAt", m.getCreatedAt().toString());
         out.put("reachedAt", m.getReachedAt() == null ? null : m.getReachedAt().toString());

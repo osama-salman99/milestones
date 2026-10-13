@@ -31,6 +31,9 @@ public class Milestone {
     /** Optional: the date it should be reached by. Most milestones have none. */
     private LocalDate due;
 
+    /** Optional: the date work on it starts. Before then it is waiting, not yet something to do. */
+    private LocalDate startOn;
+
     /** Place in the list, smallest first. A default so the column can be added to a table with rows. */
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int position;
@@ -61,6 +64,8 @@ public class Milestone {
     public void setNote(String note) { this.note = note; }
     public LocalDate getDue() { return due; }
     public void setDue(LocalDate due) { this.due = due; }
+    public LocalDate getStartOn() { return startOn; }
+    public void setStartOn(LocalDate startOn) { this.startOn = startOn; }
     public int getPosition() { return position; }
     public void setPosition(int position) { this.position = position; }
     public Instant getCreatedAt() { return createdAt; }

@@ -114,6 +114,22 @@ class ApiTest {
     }
 
     @Test
+    void aStartDateIsKeptApartFromTheReachByDate() throws Exception {
+        String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
+        long first = idOf(list, "$.milestones[0].id");
+        mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"2026-11-02\"}"))
+                .andExpect(jsonPath("$.milestones[0].start").value("2026-11-02"))
+                .andExpect(jsonPath("$.milestones[0].due").value(nullValue()));
+        mvc.perform(json(patch("/api/milestones/" + first), "{\"due\":\"2026-12-31\"}"))
+                .andExpect(jsonPath("$.milestones[0].start").value("2026-11-02"))
+                .andExpect(jsonPath("$.milestones[0].due").value("2026-12-31"));
+        mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"\"}"))
+                .andExpect(jsonPath("$.milestones[0].start").value(nullValue()))
+                .andExpect(jsonPath("$.milestones[0].due").value("2026-12-31"));
+        mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"next week\"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void movingSwapsWithTheNeighbour() throws Exception {
         String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
         long second = idOf(list, "$.milestones[1].id");

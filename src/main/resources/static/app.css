@@ -330,12 +330,17 @@ input[type=date].input { flex: none; color-scheme: dark; }
 .x:hover, .x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
 .addstep { display: flex; gap: 8px; margin-top: 6px; }
 .addstep .input { padding: 7px 12px; }
-.dates { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Label on top, as for the steps and the note, so the field and its "No date" fit side by side on a phone. */
+.dates { display: grid; grid-template-columns: minmax(0, 220px) auto; justify-content: start; gap: 0 8px; align-items: center; }
+.dates .label { grid-column: 1 / -1; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 .btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
 .card.reached { opacity: .62; }
+/* Not started yet: still on the list, but quieter than what is on now. */
+.card.waiting:not(.open) { opacity: .78; }
+.from { color: var(--sun); }
 .card.reached::before { opacity: .1; }
 .card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 
