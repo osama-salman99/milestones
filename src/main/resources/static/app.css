@@ -266,7 +266,6 @@ h2::before {
 }
 .input::placeholder { color: var(--soft); font-weight: 300; }
 .input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(255, 255, 255, .08); }
-textarea.input { display: block; width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
 input[type=date].input { flex: none; color-scheme: dark; }
 
 /* ── a milestone ── */
@@ -277,8 +276,6 @@ input[type=date].input { flex: none; color-scheme: dark; }
 .title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
-.due.late { color: color-mix(in srgb, var(--ember) 75%, var(--text)); font-weight: 500; }
-.due.soon { color: var(--sun); font-weight: 500; }
 
 /* Stepping stones, drawn as stones: lit once crossed. */
 .stones { display: inline-flex; gap: 4px; align-items: center; }
@@ -330,7 +327,7 @@ input[type=date].input { flex: none; color-scheme: dark; }
 .x:hover, .x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
 .addstep { display: flex; gap: 8px; margin-top: 6px; }
 .addstep .input { padding: 7px 12px; }
-/* Label on top, as for the steps and the note, so the field and its "No date" fit side by side on a phone. */
+/* Label on top, as for the steps, so the field and its "No date" fit side by side on a phone. */
 .dates { display: grid; grid-template-columns: minmax(0, 220px) auto; justify-content: start; gap: 0 8px; align-items: center; }
 .dates .label { grid-column: 1 / -1; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

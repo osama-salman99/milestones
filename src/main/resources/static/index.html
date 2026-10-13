@@ -131,13 +131,6 @@
     return 'in ' + Math.round(days / 30.44) + ' months';
   }
 
-  // "by 31 Dec · in 11 weeks", "by 2 Mar 2027 · 3 days late".
-  function dueText(iso) {
-    var d = day(iso);
-    var left = d.days < 0 ? (-d.days === 1 ? '1 day late' : -d.days + ' days late') : ahead(d.days);
-    return { text: 'by ' + d.label + ' · ' + left, late: d.days < 0, soon: d.days >= 0 && d.days <= 7 };
-  }
-
   // "from 20 Oct · in 6 days" while the start date is still to come; null once it has arrived,
   // because from then on the milestone is simply one to work on.
   function startText(iso) {
@@ -194,10 +187,6 @@
       sub.appendChild(el('span', null, 'Reached ' + shortDate(m.reachedAt)));
     }
     if (waiting) { sub.appendChild(el('span', 'from', waiting)); }
-    if (!reached && m.due) {
-      var d = dueText(m.due);
-      sub.appendChild(el('span', 'due' + (d.late ? ' late' : d.soon ? ' soon' : ''), d.text));
-    }
     if (m.steps.length) {
       var done = m.steps.filter(function (s) { return s.done; }).length;
       var stones = el('span', 'stones');
@@ -206,7 +195,6 @@
       sub.appendChild(stones);
       sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' steps'));
     }
-    if (m.note && !open[m.id]) { sub.appendChild(el('span', null, 'Has a note')); }
     if (sub.childNodes.length) { grow.appendChild(sub); }
     grow.addEventListener('click', function () {
       if (renaming === 'm' + m.id) { return; }
@@ -274,24 +262,9 @@
     stepsBox.appendChild(addStep);
     d.appendChild(stepsBox);
 
-    // The note: what done means, where it stands. Saved when you leave the field.
-    var noteBox = el('div');
-    noteBox.appendChild(el('div', 'label', 'Note'));
-    var note = el('textarea', 'input');
-    note.maxLength = 4000;
-    note.placeholder = 'What does done look like? Where does it stand?';
-    note.setAttribute('aria-label', 'Note');
-    note.value = m.note || '';
-    note.addEventListener('blur', function () {
-      if (note.value.trim() !== (m.note || '')) { send('PATCH', '/api/milestones/' + m.id, { note: note.value }); }
-    });
-    noteBox.appendChild(note);
-    d.appendChild(noteBox);
-
-    // When to start and when to be done by, both optional, and the rest of what can be done to it.
+    // When to start, if not straight away, and the rest of what can be done to it.
     if (!reached) {
       d.appendChild(dateRow(m, 'start', 'Start on'));
-      d.appendChild(dateRow(m, 'due', 'Reach by'));
     }
 
     var tools = el('div', 'tools');

@@ -7,8 +7,8 @@ Page: https://milestones.example.test (behind the example.test sign-in).
 
 ## How it works
 
-- A **milestone** is one big thing. It can have a note (what "done" means, where it stands) and an
-  optional date to reach it by; the card says how long is left, and turns red once it is late.
+- A **milestone** is one big thing. It can have a date to start on; until then the card says how
+  long is left and sits a little quieter.
 - **Steps** (stepping stones) break a vague milestone into concrete, tickable pieces. The card
   shows them as a row of stones, lit once crossed.
 - A milestone is **reached** when you tick it yourself, not when its last step is done. Reached

@@ -98,12 +98,7 @@ class ApiTest {
         mvc.perform(json(patch("/api/steps/" + stepId), "{\"done\":true}"))
                 .andExpect(jsonPath("$.milestones[6].steps[0].done").value(true));
 
-        mvc.perform(json(patch("/api/milestones/" + id), "{\"due\":\"2026-12-31\",\"note\":\"Before spring\"}"))
-                .andExpect(jsonPath("$.milestones[6].due").value("2026-12-31"))
-                .andExpect(jsonPath("$.milestones[6].note").value("Before spring"));
-
-        mvc.perform(json(patch("/api/milestones/" + id), "{\"due\":\"\",\"reached\":true}"))
-                .andExpect(jsonPath("$.milestones[6].due").value(nullValue()))
+        mvc.perform(json(patch("/api/milestones/" + id), "{\"reached\":true}"))
                 .andExpect(jsonPath("$.milestones[6].reachedAt").isString());
 
         mvc.perform(json(delete("/api/steps/" + stepId), ""))
@@ -114,18 +109,13 @@ class ApiTest {
     }
 
     @Test
-    void aStartDateIsKeptApartFromTheReachByDate() throws Exception {
+    void aStartDateCanBeSetAndCleared() throws Exception {
         String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
         long first = idOf(list, "$.milestones[0].id");
         mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"2026-11-02\"}"))
-                .andExpect(jsonPath("$.milestones[0].start").value("2026-11-02"))
-                .andExpect(jsonPath("$.milestones[0].due").value(nullValue()));
-        mvc.perform(json(patch("/api/milestones/" + first), "{\"due\":\"2026-12-31\"}"))
-                .andExpect(jsonPath("$.milestones[0].start").value("2026-11-02"))
-                .andExpect(jsonPath("$.milestones[0].due").value("2026-12-31"));
+                .andExpect(jsonPath("$.milestones[0].start").value("2026-11-02"));
         mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"\"}"))
-                .andExpect(jsonPath("$.milestones[0].start").value(nullValue()))
-                .andExpect(jsonPath("$.milestones[0].due").value("2026-12-31"));
+                .andExpect(jsonPath("$.milestones[0].start").value(nullValue()));
         mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"next week\"}")).andExpect(status().isBadRequest());
     }
 
@@ -146,7 +136,7 @@ class ApiTest {
         mvc.perform(json(post("/api/milestones"), "{\"title\":\"   \"}")).andExpect(status().isBadRequest());
         String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
         long first = idOf(list, "$.milestones[0].id");
-        mvc.perform(json(patch("/api/milestones/" + first), "{\"due\":\"31/12/2026\"}")).andExpect(status().isBadRequest());
+        mvc.perform(json(patch("/api/milestones/" + first), "{\"start\":\"31/12/2026\"}")).andExpect(status().isBadRequest());
         mvc.perform(json(patch("/api/milestones/999999"), "{\"title\":\"x\"}")).andExpect(status().isNotFound());
     }
 

@@ -32,7 +32,6 @@ import work.osmosis.milestones.domain.StepRepository;
 public class ApiController {
 
     static final int MAX_TITLE = 200;
-    static final int MAX_NOTE = 4000;
 
     private final MilestoneRepository milestones;
     private final StepRepository steps;
@@ -57,21 +56,15 @@ public class ApiController {
         return list();
     }
 
-    /** Changes only the fields sent: title, note, start and due ("" or null clears either), reached (true/false). */
+    /** Changes only the fields sent: title, start ("" or null clears it), reached (true/false). */
     @PatchMapping("/api/milestones/{id}")
     public Map<String, Object> change(@PathVariable long id, @RequestBody Map<String, Object> body) {
         Milestone m = milestone(id);
         if (body.containsKey("title")) {
             m.setTitle(title(body.get("title")));
         }
-        if (body.containsKey("note")) {
-            m.setNote(note(body.get("note")));
-        }
         if (body.containsKey("start")) {
             m.setStartOn(date(body.get("start")));
-        }
-        if (body.containsKey("due")) {
-            m.setDue(date(body.get("due")));
         }
         if (body.containsKey("reached")) {
             boolean reached = Boolean.TRUE.equals(body.get("reached"));
@@ -164,14 +157,6 @@ public class ApiController {
         return t;
     }
 
-    static String note(Object raw) {
-        String n = raw instanceof String s ? s.strip() : "";
-        if (n.length() > MAX_NOTE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep the note under " + MAX_NOTE + " characters.");
-        }
-        return n.isEmpty() ? null : n;
-    }
-
     static LocalDate date(Object raw) {
         if (!(raw instanceof String s) || s.isBlank()) {
             return null;
@@ -187,9 +172,7 @@ public class ApiController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", m.getId());
         out.put("title", m.getTitle());
-        out.put("note", m.getNote());
         out.put("start", m.getStartOn() == null ? null : m.getStartOn().toString());
-        out.put("due", m.getDue() == null ? null : m.getDue().toString());
         out.put("createdAt", m.getCreatedAt().toString());
         out.put("reachedAt", m.getReachedAt() == null ? null : m.getReachedAt().toString());
         out.put("steps", m.getSteps().stream().map(s -> {

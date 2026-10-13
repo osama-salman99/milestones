@@ -24,13 +24,6 @@ public class Milestone {
     @Column(nullable = false, length = 200)
     private String title;
 
-    /** Free text: what "done" means, where things stand, links. */
-    @Column(length = 4000)
-    private String note;
-
-    /** Optional: the date it should be reached by. Most milestones have none. */
-    private LocalDate due;
-
     /** Optional: the date work on it starts. Before then it is waiting, not yet something to do. */
     private LocalDate startOn;
 
@@ -60,10 +53,6 @@ public class Milestone {
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
-    public String getNote() { return note; }
-    public void setNote(String note) { this.note = note; }
-    public LocalDate getDue() { return due; }
-    public void setDue(LocalDate due) { this.due = due; }
     public LocalDate getStartOn() { return startOn; }
     public void setStartOn(LocalDate startOn) { this.startOn = startOn; }
     public int getPosition() { return position; }
