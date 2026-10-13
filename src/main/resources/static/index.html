@@ -45,6 +45,8 @@
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
 <script src="/version-badge.js"></script>
 <script>
+  // iOS Safari only applies :active (the pressed look) once some touch listener exists.
+  document.addEventListener('touchstart', function () {}, { passive: true });
 (function () {
   'use strict';
 

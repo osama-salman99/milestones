@@ -138,7 +138,6 @@ h2::before {
     touch-action: manipulation;
     transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
 }
-.btn:hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); }
 .btn:active { transform: scale(.985); transition-duration: 90ms; }
 .btn.primary {
     background: var(--gold);
@@ -147,7 +146,6 @@ h2::before {
     font-weight: 800;
     letter-spacing: -.01em;
 }
-.btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
 .btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 /* .btn's display would otherwise override the hidden attribute and show "Show undone (0)". */
 .btn[hidden] { display: none; }
@@ -169,7 +167,7 @@ h2::before {
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: " ▾"; }
 .more[open] summary::after { content: " ▴"; }
-.more summary:hover, .more[open] summary { color: var(--text); background: rgba(255, 255, 255, .06); }
+.more[open] summary { color: var(--text); background: rgba(255, 255, 255, .06); }
 .more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .moremenu {
     position: absolute;
@@ -196,7 +194,6 @@ h2::before {
     background: none;
     color: var(--text);
 }
-.btn.menuitem:hover { background: rgba(255, 255, 255, .08); }
 .btn.menuitem:focus-visible { outline-offset: -2px; }
 .btn.menuitem.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
@@ -245,7 +242,6 @@ h2::before {
     opacity: .22;
     pointer-events: none;
 }
-.card:hover { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); }
 .card.undone { opacity: .5; }
 .card.undone::before { opacity: 0; }
 
@@ -297,7 +293,6 @@ input[type=date].input { flex: none; color-scheme: dark; }
     padding: 0;
     transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
-.tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
 .tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
 .tick.on { background: var(--gold); border-color: var(--gold); }
@@ -324,7 +319,7 @@ input[type=date].input { flex: none; color-scheme: dark; }
     cursor: pointer;
     opacity: .55;
 }
-.x:hover, .x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
+.x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
 .addstep { display: flex; gap: 8px; margin-top: 6px; }
 .addstep .input { padding: 7px 12px; }
 /* Label on top, as for the steps, so the field and its "No date" fit side by side on a phone. */
@@ -353,6 +348,25 @@ a { color: var(--gold); }
     .card::before { opacity: .26; }
     .moremenu { background: rgb(30, 24, 42); }
 }
+
+/* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
+   elsewhere, so there the same look comes from :active instead: only while the finger is down,
+   and quick to appear so even a short tap shows it. */
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(.primary):hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); }
+    .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
+    .btn.menuitem:hover { background: rgba(255, 255, 255, .08); }
+    .card:hover { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); }
+    .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
+    .more summary:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+    .x:hover { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); }
+}
+.btn:not(.primary):active { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); transition-duration: 60ms; }
+.btn.menuitem:active { background: rgba(255, 255, 255, .08); transition-duration: 60ms; }
+.card:has(.grow:active) { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); transition-duration: 60ms; }
+.tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
+.more summary:active { color: var(--text); background: rgba(255, 255, 255, .06); transition-duration: 60ms; }
+.x:active { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); transition-duration: 60ms; }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
