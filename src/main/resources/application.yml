@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: milestones
+  datasource:
+    # Relative to the systemd WorkingDirectory (/opt/milestones), so the list survives a redeploy —
+    # the deployer only swaps the jar. WRITE_DELAY=0 for the reason orders-app learned the hard way:
+    # a store left mid-write by a restart can fail to open again.
+    url: jdbc:h2:retry:./data/milestones-db;TRACE_LEVEL_FILE=0;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+server:
+  port: 8270
+  address: 127.0.0.1
+  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  forward-headers-strategy: framework
+  error:
+    # Lets the page show why a change was refused ("A title is needed.").
+    include-message: always
+
+management:
+  server:
+    # Actuator on its own 127.0.0.1-only port, never proxied. The deployer polls it to decide
+    # rollback; on the main port the SSO wall's 302 would read as healthy.
+    port: 8271
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    work.osmosis.milestones: INFO
+
+osmosis:
+  auth:
+    public-paths: /favicon.svg

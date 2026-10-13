@@ -1,0 +1,381 @@
+/* ── Atmosphere ─────────────────────────────────────────────────────────────
+   The same room as example.test, the sign-in page and the other services: night,
+   Manrope, a field of drifting light, and glass floating on it. The light is this
+   service's own: Milestones' orchid, with violet, rose and lilac beside it so the
+   field reads as light rather than a flat wash. Dark whatever the OS says, like
+   the rest of the fleet. */
+:root {
+    color-scheme: dark;
+    --night: #120E1A;
+    --text: #F1EDF7;
+    --soft: #A79FBC;
+    --gold: #C462FF;   /* Milestones' colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #8B6CFF;  /* violet */
+    --sun: #E7B8FF;    /* lilac */
+    --flame: #F27BD8;  /* rose */
+    --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
+    --glass: rgba(255, 255, 255, .045);
+    --glass-edge: rgba(255, 255, 255, .10);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--night);
+    color: var(--text);
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+.field {
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--gold)  46%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--flame) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--sun)   26%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--gold)  40%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--flame) 38%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%);
+    filter: blur(46px) saturate(125%);
+    opacity: .5;
+    will-change: transform;
+    animation: drift 48s ease-in-out infinite alternate;
+}
+/* When something goes wrong the whole room says so before you read the line. */
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; opacity: .56; }
+@keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
+}
+
+.wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding:
+        calc(clamp(22px, 5vw, 48px) + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(72px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+}
+
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 8px; }
+
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 8px; }
+
+.status { color: var(--soft); font-size: 15px; font-weight: 300; }
+/* The summary line: small glass chips. */
+.status.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 1px var(--glass-edge);
+    color: var(--soft);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.chip.who { color: var(--text); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); flex: none; }
+.chip.busy .dot { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .chip.busy .dot { animation: none; } }
+
+/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin: 36px 0 12px;
+}
+h2::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+}
+.sectionhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 36px 0 12px; }
+.sectionhead h2 { margin: 0; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+
+/* ── buttons ── glass, except the one you are most likely to want. */
+.btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .06);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+}
+.btn:hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); }
+.btn:active { transform: scale(.985); transition-duration: 90ms; }
+.btn.primary {
+    background: var(--gold);
+    border-color: color-mix(in srgb, var(--gold) 70%, #ffffff);
+    color: #1A1408;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+.btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
+.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+/* .btn's display would otherwise override the hidden attribute and show "Show undone (0)". */
+.btn[hidden] { display: none; }
+.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── "More": a small menu floating over the page ── */
+.more { position: relative; }
+.more summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: 15px;
+    color: var(--soft);
+    transition: color 200ms ease, background 200ms ease;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: " ▾"; }
+.more[open] summary::after { content: " ▴"; }
+.more summary:hover, .more[open] summary { color: var(--text); background: rgba(255, 255, 255, .06); }
+.more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.moremenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    min-width: 190px;
+    display: flex;
+    flex-direction: column;
+    padding: 5px;
+    background: rgba(30, 24, 42, .92);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 14px;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+}
+.btn.menuitem {
+    text-align: left;
+    white-space: nowrap;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--text);
+}
+.btn.menuitem:hover { background: rgba(255, 255, 255, .08); }
+.btn.menuitem:focus-visible { outline-offset: -2px; }
+.btn.menuitem.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+
+/* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
+.notice {
+    margin-top: 18px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
+    border-left: 3px solid var(--ember);
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    color: color-mix(in srgb, var(--ember) 65%, var(--text));
+    font-size: 14px;
+}
+.notice.calm {
+    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    border-left-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    color: var(--text);
+}
+
+/* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
+.list { display: grid; gap: 10px; }
+/* .list's display would otherwise override the hidden attribute and show the folded Reached list. */
+.list[hidden] { display: none; }
+
+.card {
+    --c: var(--soft);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    transition: border-color 220ms ease, background 220ms ease;
+}
+.card::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -40%;
+    background: radial-gradient(45% 45% at 12% 105%, var(--c) 0%, transparent 70%);
+    opacity: .22;
+    pointer-events: none;
+}
+.card:hover { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); }
+.card.undone { opacity: .5; }
+.card.undone::before { opacity: 0; }
+
+
+/* ── adding: one glass field and the lit button ── */
+.add { display: flex; gap: 8px; margin-top: 22px; }
+.input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;   /* below 16px iOS Safari zooms the page on focus */
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .06);
+    color: var(--text);
+    transition: border-color 200ms ease, background 200ms ease;
+}
+.input::placeholder { color: var(--soft); font-weight: 300; }
+.input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(255, 255, 255, .08); }
+textarea.input { display: block; width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
+input[type=date].input { flex: none; color-scheme: dark; }
+
+/* ── a milestone ── */
+.card { --c: var(--gold); padding: 14px 16px; }
+.card.open { border-color: rgba(255, 255, 255, .16); }
+.row { display: flex; align-items: flex-start; gap: 12px; }
+.grow { flex: 1; min-width: 0; cursor: pointer; }
+.title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
+.title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.due.late { color: color-mix(in srgb, var(--ember) 75%, var(--text)); font-weight: 500; }
+.due.soon { color: var(--sun); font-weight: 500; }
+
+/* Stepping stones, drawn as stones: lit once crossed. */
+.stones { display: inline-flex; gap: 4px; align-items: center; }
+.stone { width: 9px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .16); }
+.stone.on { background: var(--gold); box-shadow: 0 0 6px color-mix(in srgb, var(--gold) 70%, transparent); }
+
+/* The round tick that marks a milestone or a step done. */
+.tick {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--gold) 55%, rgba(255, 255, 255, .3));
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
+.tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
+.tick.on { background: var(--gold); border-color: var(--gold); }
+.tick.on::after { border-color: #1B0F24; }
+.tick.small { width: 20px; height: 20px; margin-top: 2px; }
+.tick.small::after { width: 7px; height: 4px; }
+
+.detail { margin: 14px 0 2px 38px; display: grid; gap: 14px; }
+.label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); margin-bottom: 6px; }
+.steps { display: grid; gap: 2px; }
+.step { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; }
+.step .name { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
+.step.done .name { color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
+.x {
+    flex: none;
+    border: 0;
+    background: none;
+    color: var(--soft);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: .55;
+}
+.x:hover, .x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
+.addstep { display: flex; gap: 8px; margin-top: 6px; }
+.addstep .input { padding: 7px 12px; }
+.dates { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+.btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+
+.card.reached { opacity: .62; }
+.card.reached::before { opacity: .1; }
+.card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
+
+.empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
+
+a { color: var(--gold); }
+
+/* Touch: backdrop blur over an animating field is the one expensive thing here;
+   a phone gets tinted glass instead, as on the launcher. */
+@media (hover: none) {
+    .card, .moremenu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card { background: rgba(28, 22, 40, .42); border-color: rgba(255, 255, 255, .13); }
+    .card::before { opacity: .26; }
+    .moremenu { background: rgb(30, 24, 42); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .field { animation: none; }
+    .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
+}
+
+/* The fleet's build chip: same look on every example.test page. */
+#osmosis-ver {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 2147483000;
+    padding: 2px 5px;
+    border-top-right-radius: 4px;
+    background: #161b22;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.02em;
+    color: #3fb950;
+    opacity: 0.85;
+    pointer-events: auto;
+    user-select: all;
+}
+
+#osmosis-ver.stale {
+    color: #f87171;
+}

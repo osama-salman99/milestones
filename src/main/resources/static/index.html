@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Milestones</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#120E1A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="field" id="field"></div>
+<div class="wrap">
+  <header>
+    <h1>Milestones</h1>
+    <div class="status" id="status">Loading…</div>
+    <form class="add" id="add" autocomplete="off">
+      <input class="input" id="add-title" name="title" maxlength="200" placeholder="A big thing to do…" aria-label="New milestone">
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <div id="problem" class="notice" hidden></div>
+  </header>
+
+  <section>
+    <h2>Ahead</h2>
+    <div class="list" id="ahead"></div>
+  </section>
+
+  <section id="reached-section" hidden>
+    <div class="sectionhead">
+      <h2>Reached</h2>
+      <button type="button" class="btn small" id="toggle-reached"></button>
+    </div>
+    <div class="list" id="reached" hidden></div>
+  </section>
+</div>
+
+<div id="osmosis-ver">@OSMOSIS_VERSION@</div>
+<script src="/version-badge.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var csrf = null;
+  var items = [];
+  // Which cards are opened up, and which title is being renamed; both kept across redraws.
+  var open = {};
+  var renaming = null;
+  var showReached = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function csrfToken(force) {
+    if (csrf && !force) { return Promise.resolve(csrf); }
+    return fetch('/api/csrf', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+      .then(function (token) { csrf = token; return token; });
+  }
+
+  // Every change answers with the whole list; the page redraws from it.
+  function send(method, path, body, retry) {
+    return csrfToken(retry).then(function (token) {
+      var headers = { 'Content-Type': 'application/json' };
+      headers[token.headerName] = token.token;
+      return fetch(path, { method: method, credentials: 'same-origin', headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body) });
+    }).then(function (r) {
+      if (r.status === 403 && !retry) { return send(method, path, body, true); }
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (e) {
+          throw new Error(e.message || 'That did not save (' + r.status + ').');
+        });
+      }
+      return r.json();
+    }).then(function (data) {
+      problem(null);
+      items = data.milestones;
+      render();
+    }).catch(function (e) { problem(e.message); });
+  }
+
+  function load() {
+    return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the list (' + r.status + ').')); })
+      .then(function (data) { problem(null); items = data.milestones; render(); })
+      .catch(function (e) { problem(e.message); });
+  }
+
+  function problem(text) {
+    var el = $('problem');
+    el.hidden = !text;
+    el.textContent = text || '';
+    $('field').classList.toggle('fail', !!text);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+
+  function button(cls, text, title, onClick) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    if (title) { b.title = title; b.setAttribute('aria-label', title); }
+    b.addEventListener('click', function (e) { e.stopPropagation(); onClick(e); });
+    return b;
+  }
+
+  // "by 31 Dec · in 11 weeks", "by 2 Mar 2027 · 3 days late".
+  function dueText(iso) {
+    var parts = iso.split('-');
+    var due = new Date(+parts[0], parts[1] - 1, +parts[2]);
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var days = Math.round((due - today) / 86400000);
+    var opts = { day: 'numeric', month: 'short' };
+    if (due.getFullYear() !== today.getFullYear()) { opts.year = 'numeric'; }
+    var when = 'by ' + due.toLocaleDateString('en-GB', opts);
+    var left;
+    if (days < 0) { left = -days === 1 ? '1 day late' : -days + ' days late'; }
+    else if (days === 0) { left = 'today'; }
+    else if (days === 1) { left = 'tomorrow'; }
+    else if (days < 14) { left = 'in ' + days + ' days'; }
+    else if (days < 70) { left = 'in ' + Math.round(days / 7) + ' weeks'; }
+    else { left = 'in ' + Math.round(days / 30.44) + ' months'; }
+    return { text: when + ' · ' + left, late: days < 0, soon: days >= 0 && days <= 7 };
+  }
+
+  function shortDate(iso) {
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function card(m, index, aheadCount) {
+    var reached = !!m.reachedAt;
+    var c = el('article', 'card' + (open[m.id] ? ' open' : '') + (reached ? ' reached' : ''));
+    var row = el('div', 'row');
+
+    row.appendChild(button('tick' + (reached ? ' on' : ''), '', reached ? 'Not reached yet' : 'Mark reached', function () {
+      send('PATCH', '/api/milestones/' + m.id, { reached: !reached });
+    }));
+
+    var grow = el('div', 'grow');
+    if (renaming === 'm' + m.id) {
+      grow.appendChild(renameInput(m.title, function (title) {
+        return send('PATCH', '/api/milestones/' + m.id, { title: title });
+      }, 'title edit'));
+    } else {
+      grow.appendChild(el('div', 'title', m.title));
+    }
+    var sub = el('div', 'sub');
+    if (reached) {
+      sub.appendChild(el('span', null, 'Reached ' + shortDate(m.reachedAt)));
+    } else if (m.due) {
+      var d = dueText(m.due);
+      sub.appendChild(el('span', 'due' + (d.late ? ' late' : d.soon ? ' soon' : ''), d.text));
+    }
+    if (m.steps.length) {
+      var done = m.steps.filter(function (s) { return s.done; }).length;
+      var stones = el('span', 'stones');
+      stones.title = done + ' of ' + m.steps.length + ' steps done';
+      m.steps.forEach(function (s) { stones.appendChild(el('span', 'stone' + (s.done ? ' on' : ''))); });
+      sub.appendChild(stones);
+      sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' steps'));
+    }
+    if (m.note && !open[m.id]) { sub.appendChild(el('span', null, 'Has a note')); }
+    if (sub.childNodes.length) { grow.appendChild(sub); }
+    grow.addEventListener('click', function () {
+      if (renaming === 'm' + m.id) { return; }
+      open[m.id] = !open[m.id];
+      render();
+    });
+    row.appendChild(grow);
+    c.appendChild(row);
+
+    if (open[m.id]) { c.appendChild(detail(m, index, aheadCount, reached)); }
+    return c;
+  }
+
+  function detail(m, index, aheadCount, reached) {
+    var d = el('div', 'detail');
+
+    // Stepping stones.
+    var stepsBox = el('div');
+    stepsBox.appendChild(el('div', 'label', 'Steps'));
+    var list = el('div', 'steps');
+    m.steps.forEach(function (s) {
+      var row = el('div', 'step' + (s.done ? ' done' : ''));
+      row.appendChild(button('tick small' + (s.done ? ' on' : ''), '', s.done ? 'Not done yet' : 'Mark done', function () {
+        send('PATCH', '/api/steps/' + s.id, { done: !s.done });
+      }));
+      if (renaming === 's' + s.id) {
+        var input = renameInput(s.title, function (title) {
+          return send('PATCH', '/api/steps/' + s.id, { title: title });
+        }, '');
+        input.style.flex = '1';
+        row.appendChild(input);
+      } else {
+        var name = el('span', 'name', s.title);
+        name.title = 'Click to rename';
+        name.addEventListener('click', function () { renaming = 's' + s.id; render(); });
+        row.appendChild(name);
+      }
+      row.appendChild(button('x', '×', 'Remove step', function () {
+        send('DELETE', '/api/steps/' + s.id);
+      }));
+      list.appendChild(row);
+    });
+    stepsBox.appendChild(list);
+    var addStep = el('form', 'addstep');
+    addStep.autocomplete = 'off';
+    var stepInput = el('input', 'input');
+    stepInput.maxLength = 200;
+    stepInput.placeholder = m.steps.length ? 'Another step…' : 'Break it into a first step…';
+    stepInput.setAttribute('aria-label', 'New step');
+    stepInput.dataset.addstep = m.id;
+    addStep.appendChild(stepInput);
+    var addBtn = el('button', 'btn small', 'Add');
+    addBtn.type = 'submit';
+    addStep.appendChild(addBtn);
+    addStep.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var title = stepInput.value.trim();
+      if (!title) { return; }
+      send('POST', '/api/milestones/' + m.id + '/steps', { title: title }).then(function () {
+        // Keep typing: the next step goes in the same field.
+        var again = document.querySelector('[data-addstep="' + m.id + '"]');
+        if (again) { again.focus(); }
+      });
+    });
+    stepsBox.appendChild(addStep);
+    d.appendChild(stepsBox);
+
+    // The note: what done means, where it stands. Saved when you leave the field.
+    var noteBox = el('div');
+    noteBox.appendChild(el('div', 'label', 'Note'));
+    var note = el('textarea', 'input');
+    note.maxLength = 4000;
+    note.placeholder = 'What does done look like? Where does it stand?';
+    note.setAttribute('aria-label', 'Note');
+    note.value = m.note || '';
+    note.addEventListener('blur', function () {
+      if (note.value.trim() !== (m.note || '')) { send('PATCH', '/api/milestones/' + m.id, { note: note.value }); }
+    });
+    noteBox.appendChild(note);
+    d.appendChild(noteBox);
+
+    // The target date, and the rest of what can be done to it.
+    var dates = el('div', 'dates');
+    if (!reached) {
+      var due = el('input', 'input');
+      due.type = 'date';
+      due.value = m.due || '';
+      due.setAttribute('aria-label', 'Reach by');
+      due.title = 'Reach by';
+      due.addEventListener('change', function () {
+        send('PATCH', '/api/milestones/' + m.id, { due: due.value });
+      });
+      var dueLabel = el('span', 'label', 'Reach by');
+      dueLabel.style.margin = '0';
+      dates.appendChild(dueLabel);
+      dates.appendChild(due);
+      if (m.due) {
+        dates.appendChild(button('btn small', 'No date', 'Remove the date', function () {
+          send('PATCH', '/api/milestones/' + m.id, { due: '' });
+        }));
+      }
+      d.appendChild(dates);
+    }
+
+    var tools = el('div', 'tools');
+    tools.appendChild(button('btn', 'Rename', null, function () { renaming = 'm' + m.id; render(); }));
+    if (!reached) {
+      var up = button('btn', 'Move up', null, function () { send('POST', '/api/milestones/' + m.id + '/move', { by: -1 }); });
+      up.disabled = index === 0;
+      tools.appendChild(up);
+      var down = button('btn', 'Move down', null, function () { send('POST', '/api/milestones/' + m.id + '/move', { by: 1 }); });
+      down.disabled = index === aheadCount - 1;
+      tools.appendChild(down);
+    }
+    tools.appendChild(button('btn danger', 'Delete', null, function () {
+      if (confirm('Delete "' + m.title + '"' + (m.steps.length ? ' and its ' + m.steps.length + ' steps' : '') + '?')) {
+        delete open[m.id];
+        send('DELETE', '/api/milestones/' + m.id);
+      }
+    }));
+    d.appendChild(tools);
+    return d;
+  }
+
+  // An inline rename: Enter saves, Escape cancels, leaving the field saves.
+  function renameInput(value, save, cls) {
+    var input = el('input', 'input ' + cls);
+    input.value = value;
+    input.maxLength = 200;
+    input.setAttribute('aria-label', 'Name');
+    var finished = false;
+    function finish(keep) {
+      if (finished) { return; }
+      finished = true;
+      var title = input.value.trim();
+      renaming = null;
+      if (keep && title && title !== value) { save(title); } else { render(); }
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+    setTimeout(function () { input.focus(); input.select(); }, 0);
+    return input;
+  }
+
+  function render() {
+    var ahead = items.filter(function (m) { return !m.reachedAt; });
+    var reached = items.filter(function (m) { return m.reachedAt; })
+      .sort(function (a, b) { return b.reachedAt.localeCompare(a.reachedAt); });
+
+    var aheadBox = $('ahead');
+    aheadBox.replaceChildren();
+    ahead.forEach(function (m, i) { aheadBox.appendChild(card(m, i, ahead.length)); });
+    if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
+
+    $('reached-section').hidden = !reached.length;
+    var toggle = $('toggle-reached');
+    toggle.textContent = showReached ? 'Hide' : 'Show ' + reached.length;
+    var reachedBox = $('reached');
+    reachedBox.hidden = !showReached;
+    reachedBox.replaceChildren();
+    reached.forEach(function (m) { reachedBox.appendChild(card(m, 0, 0)); });
+
+    var steps = 0, stepsDone = 0;
+    ahead.forEach(function (m) {
+      steps += m.steps.length;
+      stepsDone += m.steps.filter(function (s) { return s.done; }).length;
+    });
+    var status = $('status');
+    status.className = 'status chips';
+    status.replaceChildren();
+    var first = el('span', 'chip who');
+    first.appendChild(el('span', 'dot'));
+    first.appendChild(document.createTextNode(ahead.length + ' ahead'));
+    status.appendChild(first);
+    if (steps) { status.appendChild(el('span', 'chip', stepsDone + ' of ' + steps + ' steps done')); }
+    if (reached.length) { status.appendChild(el('span', 'chip', reached.length + ' reached')); }
+  }
+
+  $('toggle-reached').addEventListener('click', function () { showReached = !showReached; render(); });
+
+  $('add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = $('add-title');
+    var title = input.value.trim();
+    if (!title) { return; }
+    send('POST', '/api/milestones', { title: title }).then(function () {
+      if (!$('problem').hidden) { return; }
+      input.value = '';
+    });
+  });
+
+  // Another device may have changed the list: catch up whenever this tab comes back into view,
+  // unless something is being typed into a card right now.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') { return; }
+    var active = document.activeElement;
+    if (active && active.closest && active.closest('.list')) { return; }
+    load();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
