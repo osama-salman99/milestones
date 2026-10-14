@@ -84,8 +84,30 @@
   function load() {
     return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the list (' + r.status + ').')); })
-      .then(function (data) { problem(null); items = data.milestones; render(); })
+      .then(function (data) { problem(null); items = data.milestones; render(); openAtAhead(); })
       .catch(function (e) { problem(e.message); });
+  }
+
+  // The page opens with "Ahead" a little above the middle of the screen, however many milestones
+  // have been reached: a long record runs off the top (scroll up to see it), a short one gets room
+  // above it so the list of what is left always starts in the same place.
+  var placed = false;
+  if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+
+  function openAtAhead() {
+    if (placed) { return; }
+    placed = true;
+    var reachedBox = $('reached');
+    if (!reachedBox.children.length) { return; }
+    var section = $('ahead').parentNode;
+    var target = Math.round(window.innerHeight * 0.42);
+    section.style.minHeight = (window.innerHeight - target) + 'px';
+    var y = section.querySelector('h2').getBoundingClientRect().top + window.scrollY;
+    if (y < target) {
+      reachedBox.style.minHeight = (reachedBox.offsetHeight + target - y) + 'px';
+      y = target;
+    }
+    window.scrollTo(0, y - target);
   }
 
   function problem(text) {
