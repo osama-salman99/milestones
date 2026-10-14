@@ -340,7 +340,7 @@ h2::before {
 
 .card.reached { opacity: .62; }
 /* Not started yet: still on the list, but quieter than what is on now. */
-.card.waiting:not(.open) { opacity: .25; }
+.card.waiting:not(.open) { opacity: .45; }
 .from { color: var(--sun); }
 .card.reached::before { opacity: .1; }
 .card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
