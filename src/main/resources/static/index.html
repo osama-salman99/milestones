@@ -19,8 +19,13 @@
 <body>
 <div class="field" id="field"></div>
 <div class="wrap">
-  <header>
-    <h1>Milestones</h1>
+  <!-- Pinned to the top, as in Orders: the list opens at what is still ahead, with the reached ones
+       above it, so the name, the way back to Ahead and the add field must never scroll away. -->
+  <header class="bar" id="topbar">
+    <div class="barline">
+      <h1>Milestones</h1>
+      <button class="btn quiet" id="aheadbtn" type="button">Ahead</button>
+    </div>
     <form class="add" id="add" autocomplete="off">
       <input class="input" id="add-title" name="title" maxlength="200" placeholder="A big thing to do…" aria-label="New milestone">
       <button class="btn primary" type="submit">Add</button>
@@ -88,27 +93,36 @@
       .catch(function (e) { problem(e.message); });
   }
 
-  // The page opens with "Ahead" a little above the middle of the screen, however many milestones
-  // have been reached: a long record runs off the top (scroll up to see it), a short one gets room
-  // above it so the list of what is left always starts in the same place.
+  // The page opens at "Ahead", just under the bar, with a strip of the faded reached milestones above
+  // it so the record is visibly there to scroll back into, the way Orders opens at today. When little
+  // is left ahead there is not enough page below to scroll that far, so the list gets just enough room
+  // at its end to let "Ahead" rise into place.
+  var PAST_SHOWN = 120;
   var placed = false;
   if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+
+  function aheadMark() { return $('ahead').parentNode.querySelector('h2'); }
+
+  function aheadTop() {
+    var section = $('ahead').parentNode;
+    section.style.paddingBottom = '';
+    var bar = $('topbar').getBoundingClientRect().height;
+    var at = aheadMark().getBoundingClientRect().top + window.scrollY;
+    var target = Math.max(0, Math.round(at - bar - PAST_SHOWN));
+    var short = target + window.innerHeight - document.documentElement.scrollHeight;
+    if (short > 0) { section.style.paddingBottom = short + 'px'; }
+    return target;
+  }
 
   function openAtAhead() {
     if (placed) { return; }
     placed = true;
-    var reachedBox = $('reached');
-    if (!reachedBox.children.length) { return; }
-    var section = $('ahead').parentNode;
-    var target = Math.round(window.innerHeight * 0.42);
-    section.style.minHeight = (window.innerHeight - target) + 'px';
-    var y = section.querySelector('h2').getBoundingClientRect().top + window.scrollY;
-    if (y < target) {
-      reachedBox.style.minHeight = (reachedBox.offsetHeight + target - y) + 'px';
-      y = target;
-    }
-    window.scrollTo(0, y - target);
+    window.scrollTo({ top: aheadTop(), behavior: 'instant' });
   }
+
+  $('aheadbtn').addEventListener('click', function () {
+    window.scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
+  });
 
   function problem(text) {
     var el = $('problem');
@@ -372,13 +386,16 @@
       .sort(function (a, b) { return Date.parse(a.reachedAt) - Date.parse(b.reachedAt); });
 
     var before = where();
+    // A milestone reached (or reopened) moves above Ahead; the page shifts by its height so what
+    // the reader is looking at stays still, as Orders keeps its place when rows appear above.
+    var reachedBox = $('reached');
+    var keepAt = placed && reachedBox.children.length !== reached.length ? aheadMark().getBoundingClientRect().top : null;
     var aheadBox = $('ahead');
     aheadBox.replaceChildren();
     now.forEach(function (m) { aheadBox.appendChild(card(m)); });
     waiting.forEach(function (m) { aheadBox.appendChild(card(m)); });
     if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
 
-    var reachedBox = $('reached');
     reachedBox.replaceChildren();
     reached.forEach(function (m, i) {
       var c = card(m), far = reached.length - 1 - i;
@@ -386,6 +403,14 @@
       c.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
       reachedBox.appendChild(c);
     });
+    if (keepAt !== null) {
+      var shift = aheadMark().getBoundingClientRect().top - keepAt;
+      // Less left ahead can leave too little page below to scroll that far; make the room.
+      var section = $('ahead').parentNode;
+      var short = window.scrollY + shift + window.innerHeight - document.documentElement.scrollHeight;
+      if (short > 0) { section.style.paddingBottom = ((parseFloat(section.style.paddingBottom) || 0) + short) + 'px'; }
+      window.scrollBy(0, shift);
+    }
     glide(before);
   }
 
@@ -499,7 +524,8 @@
   function edgeScroll() {
     if (!drag) { return; }
     var edge = 72, speed = 0, h = window.innerHeight;
-    if (drag.y < edge) { speed = -Math.ceil((edge - drag.y) / 5); }
+    var top = $('topbar').getBoundingClientRect().bottom + edge;
+    if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
     if (speed) { window.scrollBy(0, speed); }
     carry(drag.y);

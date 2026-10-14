@@ -92,15 +92,28 @@ body {
     max-width: 760px;
     margin: 0 auto;
     padding:
-        calc(clamp(22px, 5vw, 48px) + env(safe-area-inset-top))
+        0
         calc(16px + env(safe-area-inset-right))
         calc(72px + env(safe-area-inset-bottom))
         calc(16px + env(safe-area-inset-left));
 }
 
-h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 8px; }
+h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
 
-h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 8px; }
+/* ── The bar ── pinned to the top, as in Orders. The list opens at Ahead with the reached ones above,
+   so the name, the way back to Ahead and the add field are what must never scroll away. Solid, not
+   blurred: a blurred sticky bar stutters on a phone. It runs the full width of the window. */
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 calc(50% - 50vw) 8px;
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
+    background: var(--night);
+    border-bottom: 1px solid rgba(var(--lift), .10);
+}
+.barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.quiet { background: none; border-color: transparent; color: var(--soft); }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */
 h2 {
@@ -251,7 +264,7 @@ h2::before {
 
 
 /* ── adding: one glass field and the lit button ── */
-.add { display: flex; gap: 8px; margin-top: 22px; }
+.add { display: flex; gap: 8px; margin-top: 12px; }
 .input {
     flex: 1;
     min-width: 0;
