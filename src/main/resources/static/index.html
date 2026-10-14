@@ -20,7 +20,6 @@
 <div class="wrap">
   <header>
     <h1>Milestones</h1>
-    <div class="status" id="status">Loading…</div>
     <form class="add" id="add" autocomplete="off">
       <input class="input" id="add-title" name="title" maxlength="200" placeholder="A big thing to do…" aria-label="New milestone">
       <button class="btn primary" type="submit">Add</button>
@@ -360,21 +359,6 @@
     reachedBox.hidden = !showReached;
     reachedBox.replaceChildren();
     reached.forEach(function (m) { reachedBox.appendChild(card(m, 0, 0)); });
-
-    var steps = 0, stepsDone = 0;
-    ahead.forEach(function (m) {
-      steps += m.steps.length;
-      stepsDone += m.steps.filter(function (s) { return s.done; }).length;
-    });
-    var status = $('status');
-    status.className = 'status chips';
-    status.replaceChildren();
-    var first = el('span', 'chip who');
-    first.appendChild(el('span', 'dot'));
-    first.appendChild(document.createTextNode(ahead.length + ' ahead'));
-    status.appendChild(first);
-    if (steps) { status.appendChild(el('span', 'chip', stepsDone + ' of ' + steps + ' stepping stones crossed')); }
-    if (reached.length) { status.appendChild(el('span', 'chip', reached.length + ' reached')); }
   }
 
   $('toggle-reached').addEventListener('click', function () { showReached = !showReached; render(); });
