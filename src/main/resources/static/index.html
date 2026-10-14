@@ -214,10 +214,10 @@
     if (m.steps.length) {
       var done = m.steps.filter(function (s) { return s.done; }).length;
       var stones = el('span', 'stones');
-      stones.title = done + ' of ' + m.steps.length + ' steps done';
+      stones.title = done + ' of ' + m.steps.length + ' stepping stones crossed';
       m.steps.forEach(function (s) { stones.appendChild(el('span', 'stone' + (s.done ? ' on' : ''))); });
       sub.appendChild(stones);
-      sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' steps'));
+      sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' stepping stones'));
     }
     if (sub.childNodes.length) { grow.appendChild(sub); }
     grow.addEventListener('click', function () {
@@ -237,7 +237,7 @@
 
     // Stepping stones.
     var stepsBox = el('div');
-    stepsBox.appendChild(el('div', 'label', 'Steps'));
+    stepsBox.appendChild(el('div', 'label', 'Stepping stones'));
     var list = el('div', 'steps');
     m.steps.forEach(function (s) {
       var row = el('div', 'step' + (s.done ? ' done' : ''));
@@ -256,7 +256,7 @@
         name.addEventListener('click', function () { renaming = 's' + s.id; render(); });
         row.appendChild(name);
       }
-      row.appendChild(button('x', '×', 'Remove step', function () {
+      row.appendChild(button('x', '×', 'Remove stepping stone', function () {
         send('DELETE', '/api/steps/' + s.id);
       }));
       list.appendChild(row);
@@ -266,8 +266,8 @@
     addStep.autocomplete = 'off';
     var stepInput = el('input', 'input');
     stepInput.maxLength = 200;
-    stepInput.placeholder = m.steps.length ? 'Another step…' : 'Break it into a first step…';
-    stepInput.setAttribute('aria-label', 'New step');
+    stepInput.placeholder = m.steps.length ? 'Another stepping stone…' : 'Break it into a first stepping stone…';
+    stepInput.setAttribute('aria-label', 'New stepping stone');
     stepInput.dataset.addstep = m.id;
     addStep.appendChild(stepInput);
     var addBtn = el('button', 'btn small', 'Add');
@@ -302,7 +302,7 @@
       tools.appendChild(down);
     }
     tools.appendChild(button('btn danger', 'Delete', null, function () {
-      if (confirm('Delete "' + m.title + '"' + (m.steps.length ? ' and its ' + m.steps.length + ' steps' : '') + '?')) {
+      if (confirm('Delete "' + m.title + '"' + (m.steps.length ? ' and its ' + m.steps.length + ' stepping stones' : '') + '?')) {
         delete open[m.id];
         send('DELETE', '/api/milestones/' + m.id);
       }
@@ -365,7 +365,7 @@
     first.appendChild(el('span', 'dot'));
     first.appendChild(document.createTextNode(ahead.length + ' ahead'));
     status.appendChild(first);
-    if (steps) { status.appendChild(el('span', 'chip', stepsDone + ' of ' + steps + ' steps done')); }
+    if (steps) { status.appendChild(el('span', 'chip', stepsDone + ' of ' + steps + ' stepping stones crossed')); }
     if (reached.length) { status.appendChild(el('span', 'chip', reached.length + ' reached')); }
   }
 
