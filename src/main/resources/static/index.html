@@ -192,6 +192,8 @@
     var reached = !!m.reachedAt;
     var waiting = !reached && m.start ? startText(m.start) : null;
     var c = el('article', 'card' + (open[m.id] ? ' open' : '') + (reached ? ' reached' : '') + (waiting ? ' waiting' : ''));
+    c.dataset.id = m.id;
+    if (!reached) { c.dataset.group = later(m) ? 'later' : 'now'; }
     var row = el('div', 'row');
 
     row.appendChild(button('tick' + (reached ? ' on' : ''), '', reached ? 'Not reached yet' : 'Mark reached', function () {
@@ -347,6 +349,7 @@
     var reached = items.filter(function (m) { return m.reachedAt; })
       .sort(function (a, b) { return b.reachedAt.localeCompare(a.reachedAt); });
 
+    var before = where();
     var aheadBox = $('ahead');
     aheadBox.replaceChildren();
     now.forEach(function (m, i) { aheadBox.appendChild(card(m, i, now.length)); });
@@ -360,7 +363,158 @@
     reachedBox.hidden = !showReached;
     reachedBox.replaceChildren();
     reached.forEach(function (m) { reachedBox.appendChild(card(m, 0, 0)); });
+    glide(before);
   }
+
+  // ── Moving smoothly ──
+  // Every redraw builds the cards afresh, so a card that changed place would jump. Instead each
+  // one is drawn where it was a moment ago and slides to where it now belongs.
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var settling = null;   // the card just dropped: it also sets itself down
+
+  function where() {
+    var at = {};
+    document.querySelectorAll('.card[data-id]').forEach(function (c) { at[c.dataset.id] = c.getBoundingClientRect().top; });
+    return at;
+  }
+
+  function glide(before) {
+    var dropped = settling;
+    settling = null;
+    if (still.matches) { return; }
+    document.querySelectorAll('.card[data-id]').forEach(function (c) {
+      var was = before[c.dataset.id];
+      if (was === undefined) { return; }
+      var by = was - c.getBoundingClientRect().top;
+      var isDropped = dropped && dropped.id === c.dataset.id;
+      if (Math.abs(by) < 1 && !isDropped) { return; }
+      var from = { transform: 'translateY(' + by + 'px)' };
+      var to = { transform: 'none' };
+      if (isDropped) {
+        from.transform += ' scale(1.03)';
+        from.boxShadow = dropped.shadow;
+        to.boxShadow = '0 0 0 transparent';
+        c.classList.add('settling');
+      }
+      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+        .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
+    });
+  }
+
+  // ── Holding a milestone picks it up ──
+  // Hold still on a card for a moment and it lifts; it then follows the finger (or mouse), the
+  // others in its group make room, and letting go sets it down there. Moving before it lifts is
+  // just a scroll. Milestones that start later can only be reordered among themselves, as the
+  // page always shows them below the rest.
+  var HOLD = 380, SLOP = 8;
+  var press = null, drag = null, swallowClick = false;
+
+  function point(e) {
+    var t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+    return { x: t.clientX, y: t.clientY };
+  }
+
+  function down(e) {
+    if (press || drag || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
+    var target = e.target;
+    var c = target.closest && target.closest('#ahead .card');
+    if (!c || !target.closest('.row') || target.closest('button, input')) { return; }
+    var p = point(e);
+    press = { card: c, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) };
+  }
+
+  function lift() {
+    var c = press.card, startY = press.y;
+    press = null;
+    var cards = Array.prototype.filter.call($('ahead').children, function (x) { return x.dataset.group === c.dataset.group; });
+    var gap = parseFloat(getComputedStyle($('ahead')).rowGap) || 10;
+    drag = {
+      card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c),
+      rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; }),
+      startY: startY + window.scrollY, y: startY, gap: gap, frame: 0
+    };
+    swallowClick = true;
+    $('ahead').classList.add('sorting');
+    c.classList.add('lifted');
+    if (navigator.vibrate) { navigator.vibrate(8); }
+    drag.frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function carry(clientY) {
+    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
+    var dy = clientY + window.scrollY - d.startY;
+    dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
+    d.card.style.transform = 'translateY(' + dy + 'px)';
+    // A neighbour makes room once the carried card's edge passes its middle, so even the end of
+    // the list can be reached when the cards differ in height.
+    var topEdge = me.top + dy, bottomEdge = topEdge + me.height, room = me.height + d.gap, to = d.from;
+    d.cards.forEach(function (x, i) {
+      var r = d.rects[i], theirs = r.top + r.height / 2, shift = 0;
+      if (i < d.from && topEdge < theirs) { shift = room; to--; }
+      if (i > d.from && bottomEdge > theirs) { shift = -room; to++; }
+      if (i !== d.from) { x.style.transform = shift ? 'translateY(' + shift + 'px)' : ''; }
+    });
+    d.to = to;
+  }
+
+  // Near the top or bottom of the screen the page scrolls on by itself, so a card can travel
+  // further than one screen.
+  function edgeScroll() {
+    if (!drag) { return; }
+    var edge = 72, speed = 0, h = window.innerHeight;
+    if (drag.y < edge) { speed = -Math.ceil((edge - drag.y) / 5); }
+    if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
+    if (speed) { window.scrollBy(0, speed); }
+    carry(drag.y);
+    drag.frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function move(e) {
+    if (press) {
+      var p = point(e);
+      if (Math.abs(p.x - press.x) > SLOP || Math.abs(p.y - press.y) > SLOP) { clearTimeout(press.timer); press = null; }
+      return;
+    }
+    if (!drag) { return; }
+    if (e.cancelable) { e.preventDefault(); }   // the page holds still while a card is carried
+    drag.y = point(e).y;
+  }
+
+  function up(e) {
+    if (press) { clearTimeout(press.timer); press = null; return; }
+    if (!drag) { return; }
+    if (e && e.cancelable && e.type === 'touchend') { e.preventDefault(); }   // no click after a drop
+    setTimeout(function () { swallowClick = false; }, 350);
+    var d = drag;
+    drag = null;
+    cancelAnimationFrame(d.frame);
+    var order = d.cards.map(function (x) { return +x.dataset.id; });
+    order.splice(d.to, 0, order.splice(d.from, 1)[0]);
+    settling = { id: d.card.dataset.id, shadow: getComputedStyle(d.card).boxShadow };
+    $('ahead').classList.remove('sorting');
+    if (d.to === d.from) { render(); return; }
+    // Show the new order at once, then save it; the answer redraws in the same order.
+    var group = {};
+    order.forEach(function (id, i) { group[id] = i; });
+    var slots = items.filter(function (m) { return group[m.id] !== undefined; });
+    var sorted = slots.slice().sort(function (a, b) { return group[a.id] - group[b.id]; });
+    items = items.map(function (m) { return group[m.id] === undefined ? m : sorted[slots.indexOf(m)]; });
+    render();
+    send('POST', '/api/milestones/order', { ids: items.filter(function (m) { return !m.reachedAt; }).map(function (m) { return m.id; }) });
+  }
+
+  document.addEventListener('touchstart', down, { passive: true });
+  document.addEventListener('touchmove', move, { passive: false });
+  document.addEventListener('touchend', up, { passive: false });
+  document.addEventListener('touchcancel', function () { up(null); });
+  document.addEventListener('mousedown', down);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  document.addEventListener('contextmenu', function (e) { if (press || drag) { e.preventDefault(); } });
+  // A long press (or a drop) must not also open the card it ended on.
+  document.addEventListener('click', function (e) {
+    if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
+  }, true);
 
   $('toggle-reached').addEventListener('click', function () { showReached = !showReached; render(); });
 
@@ -378,7 +532,7 @@
   // Another device may have changed the list: catch up whenever this tab comes back into view,
   // unless something is being typed into a card right now.
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') { return; }
+    if (document.visibilityState !== 'visible' || drag) { return; }
     var active = document.activeElement;
     if (active && active.closest && active.closest('.list')) { return; }
     load();

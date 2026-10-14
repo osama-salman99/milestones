@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,6 +107,30 @@ public class ApiController {
             milestones.findAll().stream().filter(x -> x.getReachedAt() != null)
                     .forEach(x -> x.setPosition(x.getPosition() + open.size()));
         }
+        return list();
+    }
+
+    /**
+     * Puts the milestones still ahead in the order given ({"ids": [...]}), as left by dragging one on
+     * the page. Any not named keep their place after the named ones; reached ones stay below.
+     */
+    @PostMapping("/api/milestones/order")
+    public Map<String, Object> order(@RequestBody Map<String, Object> body) {
+        List<Long> ids = body.get("ids") instanceof List<?> raw
+                ? raw.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList()
+                : List.of();
+        List<Milestone> open = new ArrayList<>(milestones.findAllByOrderByPositionAscIdAsc().stream()
+                .filter(x -> x.getReachedAt() == null).toList());
+        // A stable sort: named ones by where they are named, the rest after them as they were.
+        open.sort(Comparator.comparingInt(x -> {
+            int at = ids.indexOf(x.getId());
+            return at < 0 ? Integer.MAX_VALUE : at;
+        }));
+        for (int i = 0; i < open.size(); i++) {
+            open.get(i).setPosition(i);
+        }
+        milestones.findAll().stream().filter(x -> x.getReachedAt() != null)
+                .forEach(x -> x.setPosition(x.getPosition() + open.size()));
         return list();
     }
 

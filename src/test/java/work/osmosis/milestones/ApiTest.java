@@ -146,6 +146,21 @@ class ApiTest {
     }
 
     @Test
+    void theOrderLeftByDraggingIsKept() throws Exception {
+        String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
+        long first = idOf(list, "$.milestones[0].id");
+        long second = idOf(list, "$.milestones[1].id");
+        long third = idOf(list, "$.milestones[2].id");
+        // The first one dragged to below the third; any not named keep their order after these.
+        mvc.perform(json(post("/api/milestones/order"), "{\"ids\":[" + second + "," + third + "," + first + "]}"))
+                .andExpect(jsonPath("$.milestones[0].title").value("Paint the hallway"))
+                .andExpect(jsonPath("$.milestones[1].title").value("Plan a summer trip"))
+                .andExpect(jsonPath("$.milestones[2].title").value("Learn to sail"));
+        mvc.perform(get("/api/milestones").cookie(SIGNED_IN))
+                .andExpect(jsonPath("$.milestones[2].title").value("Learn to sail"));
+    }
+
+    @Test
     void aBlankTitleOrBadDateIsRefused() throws Exception {
         mvc.perform(json(post("/api/milestones"), "{\"title\":\"   \"}")).andExpect(status().isBadRequest());
         String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
