@@ -2,7 +2,6 @@ package work.osmosis.milestones.web;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -83,33 +82,6 @@ public class ApiController {
         return list();
     }
 
-    /** Moves a milestone one place up (by = -1) or down (by = 1) among those still ahead. */
-    @PostMapping("/api/milestones/{id}/move")
-    public Map<String, Object> move(@PathVariable long id, @RequestBody Map<String, Object> body) {
-        Milestone m = milestone(id);
-        int by = body.get("by") instanceof Number n ? Integer.signum(n.intValue()) : 0;
-        List<Milestone> open = new ArrayList<>(milestones.findAllByOrderByPositionAscIdAsc().stream()
-                .filter(x -> x.getReachedAt() == null).toList());
-        // The page shows milestones that start later below the rest, so a move swaps with the
-        // nearest neighbour in the same group, never with one shown in the other.
-        LocalDate today = LocalDate.now(AMSTERDAM);
-        List<Milestone> group = open.stream().filter(x -> startsLater(x, today) == startsLater(m, today)).toList();
-        int at = group.indexOf(m);
-        if (at >= 0 && at + by >= 0 && at + by < group.size()) {
-            int from = open.indexOf(m);
-            int to = open.indexOf(group.get(at + by));
-            open.set(from, open.get(to));
-            open.set(to, m);
-            // Renumber all of them, which also mends any duplicate positions left behind.
-            for (int i = 0; i < open.size(); i++) {
-                open.get(i).setPosition(i);
-            }
-            milestones.findAll().stream().filter(x -> x.getReachedAt() != null)
-                    .forEach(x -> x.setPosition(x.getPosition() + open.size()));
-        }
-        return list();
-    }
-
     /**
      * Puts the milestones still ahead in the order given ({"ids": [...]}), as left by dragging one on
      * the page. Any not named keep their place after the named ones; reached ones stay below.
@@ -132,12 +104,6 @@ public class ApiController {
         milestones.findAll().stream().filter(x -> x.getReachedAt() != null)
                 .forEach(x -> x.setPosition(x.getPosition() + open.size()));
         return list();
-    }
-
-    static final ZoneId AMSTERDAM = ZoneId.of("Europe/Amsterdam");
-
-    static boolean startsLater(Milestone m, LocalDate today) {
-        return m.getStartOn() != null && m.getStartOn().isAfter(today);
     }
 
     @PostMapping("/api/milestones/{id}/steps")

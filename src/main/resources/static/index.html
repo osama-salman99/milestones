@@ -188,7 +188,7 @@
     return row;
   }
 
-  function card(m, index, aheadCount) {
+  function card(m) {
     var reached = !!m.reachedAt;
     var waiting = !reached && m.start ? startText(m.start) : null;
     var c = el('article', 'card' + (open[m.id] ? ' open' : '') + (reached ? ' reached' : '') + (waiting ? ' waiting' : ''));
@@ -230,11 +230,11 @@
     row.appendChild(grow);
     c.appendChild(row);
 
-    if (open[m.id]) { c.appendChild(detail(m, index, aheadCount, reached)); }
+    if (open[m.id]) { c.appendChild(detail(m, reached)); }
     return c;
   }
 
-  function detail(m, index, aheadCount, reached) {
+  function detail(m, reached) {
     var d = el('div', 'detail');
 
     // Stepping stones.
@@ -296,14 +296,6 @@
 
     var tools = el('div', 'tools');
     tools.appendChild(button('btn', 'Rename', null, function () { renaming = 'm' + m.id; render(); }));
-    if (!reached) {
-      var up = button('btn', 'Move up', null, function () { send('POST', '/api/milestones/' + m.id + '/move', { by: -1 }); });
-      up.disabled = index === 0;
-      tools.appendChild(up);
-      var down = button('btn', 'Move down', null, function () { send('POST', '/api/milestones/' + m.id + '/move', { by: 1 }); });
-      down.disabled = index === aheadCount - 1;
-      tools.appendChild(down);
-    }
     tools.appendChild(button('btn danger', 'Delete', null, function () {
       if (confirm('Delete "' + m.title + '"' + (m.steps.length ? ' and its ' + m.steps.length + ' stepping stones' : '') + '?')) {
         delete open[m.id];
@@ -352,8 +344,8 @@
     var before = where();
     var aheadBox = $('ahead');
     aheadBox.replaceChildren();
-    now.forEach(function (m, i) { aheadBox.appendChild(card(m, i, now.length)); });
-    waiting.forEach(function (m, i) { aheadBox.appendChild(card(m, i, waiting.length)); });
+    now.forEach(function (m) { aheadBox.appendChild(card(m)); });
+    waiting.forEach(function (m) { aheadBox.appendChild(card(m)); });
     if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
 
     $('reached-section').hidden = !reached.length;
@@ -362,7 +354,7 @@
     var reachedBox = $('reached');
     reachedBox.hidden = !showReached;
     reachedBox.replaceChildren();
-    reached.forEach(function (m) { reachedBox.appendChild(card(m, 0, 0)); });
+    reached.forEach(function (m) { reachedBox.appendChild(card(m)); });
     glide(before);
   }
 
