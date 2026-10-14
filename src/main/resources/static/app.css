@@ -1,11 +1,11 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
-   The same room as example.test, the sign-in page and the other services: night,
-   Manrope, a field of drifting light, and glass floating on it. The light is this
-   service's own: Milestones' orchid, with violet, rose and lilac beside it so the
-   field reads as light rather than a flat wash. Dark whatever the OS says, like
-   the rest of the fleet. */
+   The same room as example.test, the sign-in page and the other services: Manrope,
+   a field of drifting light, and glass floating on it. The light is this service's
+   own: Milestones' orchid, with violet, rose and lilac beside it so the field reads
+   as light rather than a flat wash. It follows the phone: night when the system is
+   dark, a pale lilac morning when it is light, with the same glass and the same light. */
 :root {
-    color-scheme: dark;
+    color-scheme: light dark;
     --night: #120E1A;
     --text: #F1EDF7;
     --soft: #A79FBC;
@@ -16,6 +16,34 @@
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
+    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
+    --lift: 255, 255, 255;
+    --glass-hi: rgba(255, 255, 255, .065);
+    --glass-touch: rgba(28, 22, 40, .42);
+    --menu: rgba(30, 24, 42, .92);
+    --menu-solid: rgb(30, 24, 42);
+    --shadow: rgba(0, 0, 0, .45);
+    --field-opacity: .5;
+    --gold-ink: var(--gold);   /* the colour as text: links, the date icon */
+    --sun-ink: var(--sun);
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --night: #F5F1FA;
+        --text: #1E1729;
+        --soft: #625A73;
+        --glass: rgba(255, 255, 255, .58);
+        --glass-edge: rgba(60, 30, 90, .10);
+        --lift: 50, 25, 80;
+        --glass-hi: rgba(255, 255, 255, .78);
+        --glass-touch: rgba(255, 255, 255, .66);
+        --menu: rgba(255, 255, 255, .94);
+        --menu-solid: #FFFFFF;
+        --shadow: rgba(60, 30, 90, .18);
+        --field-opacity: .34;
+        --gold-ink: #8E2FD0;
+        --sun-ink: #7446C2;
+    }
 }
 
 * { box-sizing: border-box; }
@@ -47,7 +75,7 @@ body {
         radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--flame) 38%, transparent) 0%, transparent 70%),
         radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
-    opacity: .5;
+    opacity: var(--field-opacity);
     will-change: transform;
     animation: drift 48s ease-in-out infinite alternate;
 }
@@ -107,8 +135,8 @@ h2::before {
     font-weight: 500;
     padding: 9px 16px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, .13);
-    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
@@ -145,7 +173,7 @@ h2::before {
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: " ▾"; }
 .more[open] summary::after { content: " ▴"; }
-.more[open] summary { color: var(--text); background: rgba(255, 255, 255, .06); }
+.more[open] summary { color: var(--text); background: rgba(var(--lift), .06); }
 .more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .moremenu {
     position: absolute;
@@ -156,12 +184,12 @@ h2::before {
     display: flex;
     flex-direction: column;
     padding: 5px;
-    background: rgba(30, 24, 42, .92);
-    border: 1px solid rgba(255, 255, 255, .12);
+    background: var(--menu);
+    border: 1px solid rgba(var(--lift), .12);
     border-radius: 14px;
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+    box-shadow: 0 14px 40px var(--shadow);
 }
 .btn.menuitem {
     text-align: left;
@@ -233,17 +261,17 @@ h2::before {
     font-size: 16px;   /* below 16px iOS Safari zooms the page on focus */
     padding: 10px 14px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, .13);
-    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
     color: var(--text);
     transition: border-color 200ms ease, background 200ms ease;
 }
 .input::placeholder { color: var(--soft); font-weight: 300; }
-.input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(255, 255, 255, .08); }
+.input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
 
 /* ── a milestone ── */
 .card { --c: var(--gold); padding: 14px 16px; }
-.card.open { border-color: rgba(255, 255, 255, .16); }
+.card.open { border-color: rgba(var(--lift), .16); }
 .row { display: flex; align-items: flex-start; gap: 12px; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
@@ -252,7 +280,7 @@ h2::before {
 
 /* Stepping stones, drawn as stones: lit once crossed. */
 .stones { display: inline-flex; gap: 4px; align-items: center; }
-.stone { width: 9px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .16); }
+.stone { width: 9px; height: 7px; border-radius: 4px; background: rgba(var(--lift), .16); }
 .stone.on { background: var(--gold); box-shadow: 0 0 6px color-mix(in srgb, var(--gold) 70%, transparent); }
 
 /* The round tick that marks a milestone or a step done. */
@@ -262,7 +290,7 @@ h2::before {
     height: 26px;
     margin-top: 1px;
     border-radius: 50%;
-    border: 2px solid color-mix(in srgb, var(--gold) 55%, rgba(255, 255, 255, .3));
+    border: 2px solid color-mix(in srgb, var(--gold) 55%, rgba(var(--lift), .3));
     background: transparent;
     cursor: pointer;
     display: grid;
@@ -296,7 +324,7 @@ h2::before {
     cursor: pointer;
     opacity: .55;
 }
-.x:focus-visible { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); outline: none; }
+.x:focus-visible { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); outline: none; }
 .addstep { display: flex; gap: 8px; margin-top: 6px; }
 .addstep .input { padding: 7px 12px; }
 /* Label on top, as for the steps, so the field and its "No date" fit side by side on a phone. */
@@ -309,15 +337,15 @@ h2::before {
     gap: 7px;
     padding: 5px 12px 5px 10px;
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, .13);
-    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
     color: var(--soft);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: background 200ms ease, border-color 200ms ease;
 }
-.datechip .cal { display: flex; color: var(--gold); }
+.datechip .cal { display: flex; color: var(--gold-ink); }
 .datechip.set { color: var(--text); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
 /* The real field, invisible but covering the chip; 16px so iOS doesn't zoom when it opens. */
 .datechip input {
@@ -328,12 +356,11 @@ h2::before {
     opacity: 0;
     font-size: 16px;
     cursor: pointer;
-    color-scheme: dark;
     -webkit-appearance: none;
     appearance: none;
 }
 .datechip:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
-.datechip:active { background: rgba(255, 255, 255, .10); transition-duration: 60ms; }
+.datechip:active { background: rgba(var(--lift), .10); transition-duration: 60ms; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 .btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
@@ -341,43 +368,43 @@ h2::before {
 .card.reached { opacity: .62; }
 /* Not started yet: still on the list, but quieter than what is on now. */
 .card.waiting:not(.open) { opacity: .45; }
-.from { color: var(--sun); }
+.from { color: var(--sun-ink); }
 .card.reached::before { opacity: .1; }
 .card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 
 .empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
 
-a { color: var(--gold); }
+a { color: var(--gold-ink); }
 
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
 @media (hover: none) {
     .card, .moremenu { -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .card { background: rgba(28, 22, 40, .42); border-color: rgba(255, 255, 255, .13); }
+    .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
     .card::before { opacity: .26; }
-    .moremenu { background: rgb(30, 24, 42); }
+    .moremenu { background: var(--menu-solid); }
 }
 
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
    elsewhere, so there the same look comes from :active instead: only while the finger is down,
    and quick to appear so even a short tap shows it. */
 @media (hover: hover) and (pointer: fine) {
-    .btn:not(.primary):hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); }
+    .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
-    .btn.menuitem:hover { background: rgba(255, 255, 255, .08); }
-    .card:hover { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); }
+    .btn.menuitem:hover { background: rgba(var(--lift), .08); }
+    .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
     .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
-    .more summary:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
-    .datechip:hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); }
+    .more summary:hover { color: var(--text); background: rgba(var(--lift), .06); }
+    .datechip:hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .datechip.set:hover { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
-    .x:hover { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); }
+    .x:hover { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); }
 }
-.btn:not(.primary):active { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22); transition-duration: 60ms; }
-.btn.menuitem:active { background: rgba(255, 255, 255, .08); transition-duration: 60ms; }
-.card:has(.grow:active) { background: rgba(255, 255, 255, .065); border-color: rgba(255, 255, 255, .16); transition-duration: 60ms; }
+.btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+.btn.menuitem:active { background: rgba(var(--lift), .08); transition-duration: 60ms; }
+.card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
 .tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
-.more summary:active { color: var(--text); background: rgba(255, 255, 255, .06); transition-duration: 60ms; }
-.x:active { opacity: 1; color: var(--text); background: rgba(255, 255, 255, .08); transition-duration: 60ms; }
+.more summary:active { color: var(--text); background: rgba(var(--lift), .06); transition-duration: 60ms; }
+.x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: 60ms; }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
