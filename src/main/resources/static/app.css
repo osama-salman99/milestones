@@ -284,6 +284,9 @@ h2::before {
 .card { --c: var(--gold); padding: 14px 16px; }
 .card.open { border-color: rgba(var(--lift), .16); }
 .row { display: flex; align-items: flex-start; gap: 12px; }
+/* With only a title beside it, the tick and the title share one middle line. */
+.row:not(:has(.sub)) { align-items: center; }
+.row:not(:has(.sub)) .tick { margin-top: 0; }
 
 /* Holding a milestone picks it up: a long press must not select its text or open the phone's menu. */
 #ahead .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
