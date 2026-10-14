@@ -342,8 +342,20 @@ h2::before {
     opacity: .55;
 }
 .x:focus-visible { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); outline: none; }
-.addstep { display: flex; gap: 8px; margin-top: 6px; }
-.addstep .input { padding: 7px 12px; }
+/* The empty line a new stepping stone is typed on: looks like the others, just not written yet. */
+.addstep .tick { opacity: .45; cursor: text; }
+.addstep .name {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    line-height: inherit;
+    outline: none;
+    cursor: text;
+}
 /* Label on top, as for the steps, so the field and its "No date" fit side by side on a phone. */
 .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .dates .label { margin: 0 4px 0 0; }

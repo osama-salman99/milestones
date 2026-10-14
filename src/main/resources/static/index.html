@@ -269,28 +269,30 @@
       list.appendChild(row);
     });
     stepsBox.appendChild(list);
-    var addStep = el('form', 'addstep');
+    // A new stepping stone is written on one more, empty line at the end of the list: an unticked
+    // stone and room to type, nothing else. Return (or leaving the line) adds it.
+    var addStep = el('form', 'step addstep');
     addStep.autocomplete = 'off';
-    var stepInput = el('input', 'input');
+    addStep.appendChild(el('span', 'tick small'));
+    var stepInput = el('input', 'name');
     stepInput.maxLength = 200;
-    stepInput.placeholder = m.steps.length ? 'Another stepping stone…' : 'Break it into a first stepping stone…';
     stepInput.setAttribute('aria-label', 'New stepping stone');
     stepInput.dataset.addstep = m.id;
     addStep.appendChild(stepInput);
-    var addBtn = el('button', 'btn small', 'Add');
-    addBtn.type = 'submit';
-    addStep.appendChild(addBtn);
-    addStep.addEventListener('submit', function (e) {
-      e.preventDefault();
+    function addTyped(keepTyping) {
       var title = stepInput.value.trim();
       if (!title) { return; }
+      stepInput.value = '';   // so leaving the line as it is redrawn cannot add it twice
       send('POST', '/api/milestones/' + m.id + '/steps', { title: title }).then(function () {
-        // Keep typing: the next step goes in the same field.
-        var again = document.querySelector('[data-addstep="' + m.id + '"]');
+        // Keep typing: the next one goes on the new empty line.
+        var again = keepTyping && document.querySelector('[data-addstep="' + m.id + '"]');
         if (again) { again.focus(); }
       });
-    });
-    stepsBox.appendChild(addStep);
+    }
+    addStep.addEventListener('submit', function (e) { e.preventDefault(); addTyped(true); });
+    stepInput.addEventListener('blur', function () { addTyped(false); });
+    addStep.addEventListener('click', function () { stepInput.focus(); });
+    list.appendChild(addStep);
     d.appendChild(stepsBox);
 
     // When to start, if not straight away, and the rest of what can be done to it.
