@@ -28,17 +28,11 @@
     <div id="problem" class="notice" hidden></div>
   </header>
 
+  <div class="list" id="reached"></div>
+
   <section>
     <h2>Ahead</h2>
     <div class="list" id="ahead"></div>
-  </section>
-
-  <section id="reached-section" hidden>
-    <div class="sectionhead">
-      <h2>Reached</h2>
-      <button type="button" class="btn small" id="toggle-reached"></button>
-    </div>
-    <div class="list" id="reached" hidden></div>
   </section>
 </div>
 
@@ -55,7 +49,6 @@
   // Which cards are opened up, and which title is being renamed; both kept across redraws.
   var open = {};
   var renaming = null;
-  var showReached = false;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -349,8 +342,10 @@
     var now = open.filter(function (m) { return !later(m); });
     var waiting = open.filter(later);
     var ahead = now.concat(waiting);
+    // Reached milestones sit above the ones ahead, the latest just above them and older ones further
+    // up, each a little fainter and softer, so a long record fades out towards the top.
     var reached = items.filter(function (m) { return m.reachedAt; })
-      .sort(function (a, b) { return b.reachedAt.localeCompare(a.reachedAt); });
+      .sort(function (a, b) { return Date.parse(a.reachedAt) - Date.parse(b.reachedAt); });
 
     var before = where();
     var aheadBox = $('ahead');
@@ -359,13 +354,14 @@
     waiting.forEach(function (m) { aheadBox.appendChild(card(m)); });
     if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
 
-    $('reached-section').hidden = !reached.length;
-    var toggle = $('toggle-reached');
-    toggle.textContent = showReached ? 'Hide' : 'Show ' + reached.length;
     var reachedBox = $('reached');
-    reachedBox.hidden = !showReached;
     reachedBox.replaceChildren();
-    reached.forEach(function (m) { reachedBox.appendChild(card(m)); });
+    reached.forEach(function (m, i) {
+      var c = card(m), far = reached.length - 1 - i;
+      c.style.setProperty('--fade', Math.max(0.2, Math.pow(0.75, far)).toFixed(2));
+      c.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
+      reachedBox.appendChild(c);
+    });
     glide(before);
   }
 
@@ -533,7 +529,6 @@
     if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
   }, true);
 
-  $('toggle-reached').addEventListener('click', function () { showReached = !showReached; render(); });
 
   $('add').addEventListener('submit', function (e) {
     e.preventDefault();

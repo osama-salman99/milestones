@@ -123,8 +123,6 @@ h2::before {
     background: var(--gold);
     box-shadow: 0 0 8px var(--gold);
 }
-.sectionhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 36px 0 12px; }
-.sectionhead h2 { margin: 0; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 
@@ -384,7 +382,10 @@ h2::before {
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 .btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
-.card.reached { opacity: .62; }
+.card.reached { opacity: calc(.62 * var(--fade, 1)); filter: blur(var(--soften, 0)); transition: opacity 300ms ease, filter 300ms ease, border-color 220ms ease, background 220ms ease; }
+/* One opened to look at or change comes back into focus. */
+.card.reached.open { opacity: .85; filter: none; }
+#reached:not(:empty) { margin: 22px 0 26px; }
 /* Not started yet: still on the list, but quieter than what is on now. */
 .card.waiting:not(.open) { opacity: .45; }
 .from { color: var(--sun-ink); }

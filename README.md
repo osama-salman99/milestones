@@ -12,7 +12,7 @@ Page: https://milestones.example.test (behind the example.test sign-in).
 - **Stepping stones** break a vague milestone into concrete, tickable pieces. The card
   shows them as a row of stones, lit once crossed.
 - A milestone is **reached** when you tick it yourself, not when its last stepping stone is crossed. Reached
-  milestones move to their own folded list and can be reopened.
+  milestones move above the ones ahead, fading out towards the top the older they are, and can be reopened.
 - Milestones still ahead can be reordered by holding one and dragging it; the order is yours. Ones whose start date is
   still to come sit below the rest, and crossed stepping stones rise above the ones still to do, fading out towards the top.
 
