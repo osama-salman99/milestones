@@ -215,7 +215,7 @@
       var done = m.steps.filter(function (s) { return s.done; }).length;
       var stones = el('span', 'stones');
       stones.title = done + ' of ' + m.steps.length + ' stepping stones crossed';
-      m.steps.forEach(function (s) { stones.appendChild(el('span', 'stone' + (s.done ? ' on' : ''))); });
+      m.steps.forEach(function (s, i) { stones.appendChild(el('span', 'stone' + (i < done ? ' on' : ''))); });
       sub.appendChild(stones);
       sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' stepping stones'));
     }
@@ -239,7 +239,8 @@
     var stepsBox = el('div');
     stepsBox.appendChild(el('div', 'label', 'Stepping stones'));
     var list = el('div', 'steps');
-    m.steps.forEach(function (s) {
+    // Crossed stones sink below the ones still to do.
+    m.steps.filter(function (s) { return !s.done; }).concat(m.steps.filter(function (s) { return s.done; })).forEach(function (s) {
       var row = el('div', 'step' + (s.done ? ' done' : ''));
       row.appendChild(button('tick small' + (s.done ? ' on' : ''), '', s.done ? 'Not done yet' : 'Mark done', function () {
         send('PATCH', '/api/steps/' + s.id, { done: !s.done });
@@ -335,14 +336,21 @@
     return input;
   }
 
+  function later(m) { return !!m.start && day(m.start).days > 0; }
+
   function render() {
-    var ahead = items.filter(function (m) { return !m.reachedAt; });
+    // Milestones that start later sit below the rest; within each group the order is yours.
+    var open = items.filter(function (m) { return !m.reachedAt; });
+    var now = open.filter(function (m) { return !later(m); });
+    var waiting = open.filter(later);
+    var ahead = now.concat(waiting);
     var reached = items.filter(function (m) { return m.reachedAt; })
       .sort(function (a, b) { return b.reachedAt.localeCompare(a.reachedAt); });
 
     var aheadBox = $('ahead');
     aheadBox.replaceChildren();
-    ahead.forEach(function (m, i) { aheadBox.appendChild(card(m, i, ahead.length)); });
+    now.forEach(function (m, i) { aheadBox.appendChild(card(m, i, now.length)); });
+    waiting.forEach(function (m, i) { aheadBox.appendChild(card(m, i, waiting.length)); });
     if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
 
     $('reached-section').hidden = !reached.length;

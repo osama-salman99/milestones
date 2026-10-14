@@ -132,6 +132,20 @@ class ApiTest {
     }
 
     @Test
+    void movingSkipsOverMilestonesThatStartLater() throws Exception {
+        String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
+        long second = idOf(list, "$.milestones[1].id");
+        long third = idOf(list, "$.milestones[2].id");
+        mvc.perform(json(patch("/api/milestones/" + second), "{\"start\":\"2099-01-01\"}"));
+        // "Paint the hallway" starts later, so the page shows it lower; "Plan a summer trip" moves
+        // up past it to swap with "Learn to sail", its neighbour on the page.
+        mvc.perform(json(post("/api/milestones/" + third + "/move"), "{\"by\":-1}"))
+                .andExpect(jsonPath("$.milestones[0].title").value("Plan a summer trip"))
+                .andExpect(jsonPath("$.milestones[1].title").value("Paint the hallway"))
+                .andExpect(jsonPath("$.milestones[2].title").value("Learn to sail"));
+    }
+
+    @Test
     void aBlankTitleOrBadDateIsRefused() throws Exception {
         mvc.perform(json(post("/api/milestones"), "{\"title\":\"   \"}")).andExpect(status().isBadRequest());
         String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();

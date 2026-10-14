@@ -13,7 +13,8 @@ Page: https://milestones.example.test (behind the example.test sign-in).
   shows them as a row of stones, lit once crossed.
 - A milestone is **reached** when you tick it yourself, not when its last stepping stone is crossed. Reached
   milestones move to their own folded list and can be reopened.
-- Milestones still ahead can be moved up and down; the order is yours.
+- Milestones still ahead can be moved up and down; the order is yours. Ones whose start date is
+  still to come sit below the rest, and crossed stepping stones sink below the ones still to do.
 
 A brand-new database starts with the list it was created with (2026-10-13). That happens once:
 emptying the list later does not bring it back.
