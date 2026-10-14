@@ -96,7 +96,8 @@ class ApiTest {
         long stepId = idOf(stepped, "$.milestones[6].steps[0].id");
 
         mvc.perform(json(patch("/api/steps/" + stepId), "{\"done\":true}"))
-                .andExpect(jsonPath("$.milestones[6].steps[0].done").value(true));
+                .andExpect(jsonPath("$.milestones[6].steps[0].done").value(true))
+                .andExpect(jsonPath("$.milestones[6].steps[0].doneAt").isString());
 
         mvc.perform(json(patch("/api/milestones/" + id), "{\"reached\":true}"))
                 .andExpect(jsonPath("$.milestones[6].reachedAt").isString());

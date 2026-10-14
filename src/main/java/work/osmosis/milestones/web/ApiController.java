@@ -183,6 +183,7 @@ public class ApiController {
             step.put("id", s.getId());
             step.put("title", s.getTitle());
             step.put("done", s.getDoneAt() != null);
+            step.put("doneAt", s.getDoneAt() == null ? null : s.getDoneAt().toString());
             return step;
         }).toList());
         return out;

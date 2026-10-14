@@ -241,9 +241,20 @@
     var stepsBox = el('div');
     stepsBox.appendChild(el('div', 'label', 'Stepping stones'));
     var list = el('div', 'steps');
-    // Crossed stones sink below the ones still to do.
-    m.steps.filter(function (s) { return !s.done; }).concat(m.steps.filter(function (s) { return s.done; })).forEach(function (s) {
+    // Crossed stones rise above the ones still to do, the latest just above them and older ones
+    // further up, each a little fainter and softer than the one below it, so a long trail of
+    // finished stones fades out towards the top instead of crowding what is left.
+    var crossed = m.steps.filter(function (s) { return s.done; }).sort(function (a, b) {
+      return Date.parse(a.doneAt || 0) - Date.parse(b.doneAt || 0);
+    });
+    crossed.concat(m.steps.filter(function (s) { return !s.done; })).forEach(function (s, i) {
       var row = el('div', 'step' + (s.done ? ' done' : ''));
+      row.dataset.sid = s.id;
+      if (s.done) {
+        var far = crossed.length - 1 - i;
+        row.style.setProperty('--fade', Math.max(0.2, Math.pow(0.75, far)).toFixed(2));
+        row.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
+      }
       row.appendChild(button('tick small' + (s.done ? ' on' : ''), '', s.done ? 'Not done yet' : 'Mark done', function () {
         send('PATCH', '/api/steps/' + s.id, { done: !s.done });
       }));
@@ -367,7 +378,12 @@
   function where() {
     var at = {};
     document.querySelectorAll('.card[data-id]').forEach(function (c) { at[c.dataset.id] = c.getBoundingClientRect().top; });
+    document.querySelectorAll('.step[data-sid]').forEach(function (s) { at['s' + s.dataset.sid] = inCard(s); });
     return at;
+  }
+
+  function inCard(s) {
+    return s.getBoundingClientRect().top - s.closest('.card').getBoundingClientRect().top;
   }
 
   function glide(before) {
@@ -390,6 +406,15 @@
       }
       c.animate([from, to], { duration: isDropped ? 300 : 360, easing: 'cubic-bezier(.2, .8, .2, 1)' })
         .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
+    });
+    // A stone ticked off rises to join the finished ones; one put back drops down again.
+    document.querySelectorAll('.step[data-sid]').forEach(function (s) {
+      var was = before['s' + s.dataset.sid];
+      if (was === undefined) { return; }
+      var by = was - inCard(s);
+      if (Math.abs(by) < 1) { return; }
+      s.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }],
+        { duration: 360, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     });
   }
 
