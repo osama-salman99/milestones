@@ -101,16 +101,19 @@ body {
 h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
 
 /* ── The bar ── pinned to the top, as in Orders. The list opens at Ahead with the reached ones above,
-   so the name, the way back to Ahead and the add field are what must never scroll away. Solid, not
-   blurred: a blurred sticky bar stutters on a phone. It runs the full width of the window. */
+   so the name, the way back to Ahead and the add field are what must never scroll away. Frosted glass:
+   the cards and the light show through it, softened. It runs the full width of the window. */
 .bar {
     position: sticky;
     top: 0;
     z-index: 20;
     margin: 0 calc(50% - 50vw) 8px;
     padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
-    background: var(--night);
+    background: color-mix(in srgb, var(--night) 55%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
     border-bottom: 1px solid rgba(var(--lift), .10);
+    box-shadow: inset 0 -1px 0 rgba(var(--lift), .04);
 }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .btn.quiet { background: none; border-color: transparent; color: var(--soft); }
