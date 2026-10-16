@@ -13,8 +13,9 @@ Page: https://milestones.example.test (behind the example.test sign-in).
   shows them as a row of stones, lit once crossed.
 - A milestone is **reached** when you tick it yourself, not when its last stepping stone is crossed. Reached
   milestones move above the ones ahead, fading out towards the top the older they are, and can be reopened.
-- As in Orders, the name, the add field and an **Ahead** button stay pinned to the top. The page opens at Ahead, just
-  under that bar, with the latest reached milestones showing above it; ticking one off keeps the page where it is.
+- As in Orders, the name and an **Ahead** button stay pinned to the top; as in Cart, the add field and its round
+  **+** button sit pinned to the bottom, riding up over the keyboard. The page opens at Ahead, just
+  under the top bar, with the latest reached milestones showing above it; ticking one off keeps the page where it is.
 - Milestones still ahead can be reordered by holding one and dragging it; the order is yours. Ones whose start date is
   still to come sit below the rest, and crossed stepping stones rise above the ones still to do, fading out towards the top.
 

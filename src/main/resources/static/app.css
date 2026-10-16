@@ -94,7 +94,7 @@ body {
     padding:
         0
         calc(16px + env(safe-area-inset-right))
-        calc(72px + env(safe-area-inset-bottom))
+        calc(120px + env(safe-area-inset-bottom))
         calc(16px + env(safe-area-inset-left));
 }
 
@@ -272,7 +272,27 @@ h2::before {
 
 
 /* ── adding: one glass field and the lit button ── */
-.add { display: flex; gap: 8px; margin-top: 12px; }
+.add { display: flex; gap: 8px; max-width: 728px; margin: 0 auto; }
+
+/* The add field's own bar, fixed to the bottom like a message box, as in Cart: the same glass as the
+   top bar, thinning out over its first few pixels. It rides up over the keyboard by --kb, and loses
+   the home-bar gap while it does. */
+.dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--kb, 0px);
+    z-index: 25;
+    padding: 10px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--night) 45%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
+}
+.keys .dock { padding-bottom: 10px; }
+/* Add is a round button with a plus, as tall as the field beside it. */
+.btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .input {
     flex: 1;
     min-width: 0;

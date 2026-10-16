@@ -23,16 +23,12 @@
 <div class="field" id="field"></div>
 <div class="wrap">
   <!-- Pinned to the top, as in Orders: the list opens at what is still ahead, with the reached ones
-       above it, so the name, the way back to Ahead and the add field must never scroll away. -->
+       above it, so the name and the way back to Ahead must never scroll away. -->
   <header class="bar" id="topbar">
     <div class="barline">
       <h1>Milestones</h1>
       <button class="btn quiet" id="aheadbtn" type="button">Ahead</button>
     </div>
-    <form class="add" id="add" autocomplete="off">
-      <input class="input" id="add-title" name="title" maxlength="200" placeholder="A big thing to do…" aria-label="New milestone">
-      <button class="btn primary" type="submit">Add</button>
-    </form>
     <div id="problem" class="notice" hidden></div>
   </header>
 
@@ -42,6 +38,14 @@
     <h2>Ahead</h2>
     <div class="list" id="ahead"></div>
   </section>
+</div>
+
+<!-- The add field floats at the bottom, under the thumb, as in Cart. -->
+<div class="dock" id="dock">
+  <form class="add" id="add" autocomplete="off">
+    <input class="input" id="add-title" name="title" maxlength="200" placeholder="A big thing to do…" aria-label="New milestone">
+    <button class="btn primary round" type="submit" aria-label="Add"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </form>
 </div>
 
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
@@ -526,7 +530,7 @@
   // further than one screen.
   function edgeScroll() {
     if (!drag) { return; }
-    var edge = 72, speed = 0, h = window.innerHeight;
+    var edge = 72, speed = 0, h = $('dock').getBoundingClientRect().top;
     var top = $('topbar').getBoundingClientRect().bottom + edge;
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
@@ -582,6 +586,18 @@
     if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
   }, true);
 
+
+  // With the keyboard open a phone shrinks only what is visible, not the page, so a bar fixed to
+  // the bottom would sit behind the keys: lift it by however much the keyboard covers.
+  if (window.visualViewport) {
+    var dockOverKeys = function () {
+      var v = window.visualViewport, kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop));
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      document.documentElement.classList.toggle('keys', kb > 40);
+    };
+    window.visualViewport.addEventListener('resize', dockOverKeys);
+    window.visualViewport.addEventListener('scroll', dockOverKeys);
+  }
 
   $('add').addEventListener('submit', function (e) {
     e.preventDefault();
