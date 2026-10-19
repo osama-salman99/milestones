@@ -22,8 +22,8 @@
 <body>
 <div class="field" id="field"></div>
 <div class="wrap">
-  <!-- Pinned to the top, as in Orders: the list opens at what is still ahead, with the reached ones
-       above it, so the name and the way back to Ahead must never scroll away. -->
+  <!-- Fixed above the page: the list opens at what is still ahead, with the reached ones above it,
+       so the name and the way back to Ahead never scroll away; only #page scrolls. -->
   <header class="bar" id="topbar">
     <div class="barline">
       <h1>Milestones</h1>
@@ -32,12 +32,14 @@
     <div id="problem" class="notice" hidden></div>
   </header>
 
-  <div class="list" id="reached"></div>
+  <main id="page">
+    <div class="list" id="reached"></div>
 
-  <section>
-    <h2>Ahead</h2>
-    <div class="list" id="ahead"></div>
-  </section>
+    <section>
+      <h2>Ahead</h2>
+      <div class="list" id="ahead"></div>
+    </section>
+  </main>
 </div>
 
 <!-- The add field floats at the bottom, under the thumb, as in Cart. -->
@@ -113,10 +115,10 @@
   function aheadTop() {
     var section = $('ahead').parentNode;
     section.style.paddingBottom = '';
-    var bar = $('topbar').getBoundingClientRect().height;
-    var at = aheadMark().getBoundingClientRect().top + window.scrollY;
-    var target = Math.max(0, Math.round(at - bar - PAST_SHOWN));
-    var short = target + window.innerHeight - document.documentElement.scrollHeight;
+    var page = $('page');
+    var at = aheadMark().getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
+    var target = Math.max(0, Math.round(at - PAST_SHOWN));
+    var short = target + page.clientHeight - page.scrollHeight;
     if (short > 0) { section.style.paddingBottom = short + 'px'; }
     return target;
   }
@@ -124,11 +126,11 @@
   function openAtAhead() {
     if (placed) { return; }
     placed = true;
-    window.scrollTo({ top: aheadTop(), behavior: 'instant' });
+    $('page').scrollTo({ top: aheadTop(), behavior: 'instant' });
   }
 
   $('aheadbtn').addEventListener('click', function () {
-    window.scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
+    $('page').scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
   });
 
   function problem(text) {
@@ -414,9 +416,10 @@
       var shift = aheadMark().getBoundingClientRect().top - keepAt;
       // Less left ahead can leave too little page below to scroll that far; make the room.
       var section = $('ahead').parentNode;
-      var short = window.scrollY + shift + window.innerHeight - document.documentElement.scrollHeight;
+      var page = $('page');
+      var short = page.scrollTop + shift + page.clientHeight - page.scrollHeight;
       if (short > 0) { section.style.paddingBottom = ((parseFloat(section.style.paddingBottom) || 0) + short) + 'px'; }
-      window.scrollBy(0, shift);
+      page.scrollTop += shift;
     }
     glide(before);
   }
@@ -499,8 +502,8 @@
     var gap = parseFloat(getComputedStyle($('ahead')).rowGap) || 10;
     drag = {
       card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c),
-      rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; }),
-      startY: startY + window.scrollY, y: startY, gap: gap, frame: 0
+      rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + $('page').scrollTop, height: r.height }; }),
+      startY: startY + $('page').scrollTop, y: startY, gap: gap, frame: 0
     };
     swallowClick = true;
     $('ahead').classList.add('sorting');
@@ -511,7 +514,7 @@
 
   function carry(clientY) {
     var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
-    var dy = clientY + window.scrollY - d.startY;
+    var dy = clientY + $('page').scrollTop - d.startY;
     dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
     d.card.style.transform = 'translateY(' + dy + 'px)';
     // A neighbour makes room once the carried card's edge passes its middle, so even the end of
@@ -534,7 +537,7 @@
     var top = $('topbar').getBoundingClientRect().bottom + edge;
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
-    if (speed) { window.scrollBy(0, speed); }
+    if (speed) { $('page').scrollTop += speed; }
     carry(drag.y);
     drag.frame = requestAnimationFrame(edgeScroll);
   }
