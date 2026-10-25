@@ -1,27 +1,27 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test, the sign-in page and the other services: Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
-   own: Milestones' orchid, with violet, rose and lilac beside it so the field reads
+   own: Milestones' stone grey, with slate, sandstone and pale limestone beside it so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
-   dark, a pale lilac morning when it is light, with the same glass and the same light. */
+   dark, a pale limestone morning when it is light, with the same glass and the same light. */
 :root {
     color-scheme: light dark;
-    --night: #120E1A;
-    --text: #F1EDF7;
-    --soft: #A79FBC;
-    --gold: #C462FF;   /* Milestones' colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
-    --amber: #8B6CFF;  /* violet */
-    --sun: #E7B8FF;    /* lilac */
-    --flame: #F27BD8;  /* rose */
+    --night: #121110;
+    --text: #F2F0EC;
+    --soft: #A8A39B;
+    --gold: #B5AEA3;   /* Milestones' colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #8E9AA6;  /* slate */
+    --sun: #E4DED3;    /* pale limestone */
+    --flame: #C9A27E;  /* sandstone */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(28, 22, 40, .42);
-    --menu: rgba(30, 24, 42, .92);
-    --menu-solid: rgb(30, 24, 42);
+    --glass-touch: rgba(26, 25, 22, .42);
+    --menu: rgba(28, 27, 24, .92);
+    --menu-solid: rgb(28, 27, 24);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --gold-ink: var(--gold);   /* the colour as text: links, the date icon */
@@ -29,20 +29,20 @@
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #F5F1FA;
-        --text: #1E1729;
-        --soft: #625A73;
+        --night: #F4F2EE;
+        --text: #1F1D1A;
+        --soft: #66615A;
         --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(60, 30, 90, .10);
-        --lift: 50, 25, 80;
+        --glass-edge: rgba(60, 55, 45, .10);
+        --lift: 55, 50, 42;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
         --menu: rgba(255, 255, 255, .94);
         --menu-solid: #FFFFFF;
-        --shadow: rgba(60, 30, 90, .18);
+        --shadow: rgba(60, 55, 45, .18);
         --field-opacity: .34;
-        --gold-ink: #8E2FD0;
-        --sun-ink: #7446C2;
+        --gold-ink: #6B655B;
+        --sun-ink: #7A7266;
     }
 }
 
