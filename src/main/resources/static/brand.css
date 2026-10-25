@@ -1,0 +1,3 @@
+/* Milestones' colour, the same one its icons use. */
+:root { --brand: #B5AFA4; --brand-ink: #B5AFA4; --brand-deep: #33302B; --milestones: #B5AFA4; --milestones-ink: #B5AFA4; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #6B655B; --milestones-ink: #6B655B; } }
