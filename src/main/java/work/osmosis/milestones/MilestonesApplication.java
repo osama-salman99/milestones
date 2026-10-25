@@ -2,6 +2,7 @@ package work.osmosis.milestones;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * milestones.example.test — a to-do list for the big things.
@@ -12,6 +13,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * A milestone is reached when you say so, not when its last step is ticked.
  */
 @SpringBootApplication
+@EnableScheduling
 public class MilestonesApplication {
     public static void main(String[] args) {
         SpringApplication.run(MilestonesApplication.class, args);

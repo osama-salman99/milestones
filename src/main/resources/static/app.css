@@ -256,6 +256,10 @@ h2::before {
     background: color-mix(in srgb, var(--gold) 12%, transparent);
     color: var(--text);
 }
+/* The ask for notifications: the words, then its two buttons, wrapping under on a narrow phone. */
+.notice.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.notice.ask[hidden] { display: none; }
+.askbtns { display: flex; gap: 8px; }
 
 /* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
 .list { display: grid; gap: 10px; }

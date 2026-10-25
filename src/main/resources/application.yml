@@ -38,4 +38,9 @@ logging:
 
 osmosis:
   auth:
-    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
+    public-paths: /sw.js,/favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png
+
+milestones:
+  notifications:
+    # Only until the phone has turned notifications on in the home-screen app; after that they go straight there.
+    ntfy-url: REDACTED

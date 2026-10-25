@@ -18,6 +18,12 @@ Page: https://milestones.example.test (behind the example.test sign-in).
   under the top bar, with the latest reached milestones showing above it; ticking one off keeps the page where it is.
 - Milestones still ahead can be reordered by holding one and dragging it; the order is yours. Ones whose start date is
   still to come sit below the rest, and crossed stepping stones rise above the ones still to do, fading out towards the top.
+- **A notification on the day a milestone starts.** Start dates begin at 00:00 UTC, so that is when it goes out:
+  one quiet notification with the milestone's name, once. As in Care, it goes straight to the home-screen app
+  after you tap **Turn on** there (a browser tab never asks); until a phone has signed up it goes to ntfy instead,
+  with the name left out because anyone can read that topic. If the service was down at midnight it is sent
+  later that same day, never on a later day. No notification for a reached milestone, or for a start date set
+  to today or earlier: you just typed it.
 
 A brand-new database starts with the list it was created with (2026-10-13). That happens once:
 emptying the list later does not bring it back.

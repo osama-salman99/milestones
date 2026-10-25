@@ -23,6 +23,7 @@ import work.osmosis.milestones.domain.Milestone;
 import work.osmosis.milestones.domain.MilestoneRepository;
 import work.osmosis.milestones.domain.Step;
 import work.osmosis.milestones.domain.StepRepository;
+import work.osmosis.milestones.help.StartNotices;
 
 /**
  * What the page reads and changes. Every change answers with the whole list, so the page simply
@@ -36,10 +37,12 @@ public class ApiController {
 
     private final MilestoneRepository milestones;
     private final StepRepository steps;
+    private final StartNotices notices;
 
-    public ApiController(MilestoneRepository milestones, StepRepository steps) {
+    public ApiController(MilestoneRepository milestones, StepRepository steps, StartNotices notices) {
         this.milestones = milestones;
         this.steps = steps;
+        this.notices = notices;
     }
 
     @GetMapping("/api/milestones")
@@ -66,6 +69,7 @@ public class ApiController {
         }
         if (body.containsKey("start")) {
             m.setStartOn(date(body.get("start")));
+            notices.dateSet(m);
         }
         if (body.containsKey("reached")) {
             boolean reached = Boolean.TRUE.equals(body.get("reached"));
