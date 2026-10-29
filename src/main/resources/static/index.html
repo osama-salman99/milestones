@@ -187,11 +187,12 @@
     return 'in ' + Math.round(days / 30.44) + ' months';
   }
 
-  // "from 20 Oct, in 6 days" while the start date is still to come; null once it has arrived,
+  // "Starts 20 Oct" and "6 days to go" while the start date is still to come; null once it has arrived,
   // because from then on the milestone is simply one to work on.
   function startText(iso) {
     var d = day(iso);
-    return d.days > 0 ? 'from ' + d.label + ', ' + ahead(d.days) : null;
+    if (d.days <= 0) { return null; }
+    return d.days === 1 ? ['Starts tomorrow'] : ['Starts ' + d.label, ahead(d.days).replace(/^in /, '') + ' to go'];
   }
 
   function shortDate(iso) {
@@ -252,7 +253,7 @@
     if (reached) {
       sub.appendChild(el('span', null, 'Reached ' + shortDate(m.reachedAt)));
     }
-    if (waiting) { sub.appendChild(el('span', 'from', waiting)); }
+    if (waiting) { waiting.forEach(function (w, i) { sub.appendChild(el('span', i ? null : 'from', w)); }); }
     if (m.steps.length) {
       var done = m.steps.filter(function (s) { return s.done; }).length;
       var stones = el('span', 'stones');
