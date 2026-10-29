@@ -187,11 +187,11 @@
     return 'in ' + Math.round(days / 30.44) + ' months';
   }
 
-  // "from 20 Oct · in 6 days" while the start date is still to come; null once it has arrived,
+  // "from 20 Oct, in 6 days" while the start date is still to come; null once it has arrived,
   // because from then on the milestone is simply one to work on.
   function startText(iso) {
     var d = day(iso);
-    return d.days > 0 ? 'from ' + d.label + ' · ' + ahead(d.days) : null;
+    return d.days > 0 ? 'from ' + d.label + ', ' + ahead(d.days) : null;
   }
 
   function shortDate(iso) {
