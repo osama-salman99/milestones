@@ -27,22 +27,24 @@ public class StartNotices {
     private final SettingRepository settings;
     private final WebPush push;
     private final Ntfy ntfy;
+    private final JobLock lock;
     private final boolean enabled;
     private final Clock clock = Clock.systemUTC();
 
     public StartNotices(MilestoneRepository milestones, SettingRepository settings, WebPush push, Ntfy ntfy,
-                        @Value("${milestones.notifications.enabled:true}") boolean enabled) {
+                        JobLock lock, @Value("${milestones.notifications.enabled:true}") boolean enabled) {
         this.milestones = milestones;
         this.settings = settings;
         this.push = push;
         this.ntfy = ntfy;
+        this.lock = lock;
         this.enabled = enabled;
     }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
     @Transactional
     public void run() {
-        if (enabled) {
+        if (enabled && lock.take("start-notices")) {
             runOn(LocalDate.now(clock.withZone(ZoneOffset.UTC)));
         }
     }

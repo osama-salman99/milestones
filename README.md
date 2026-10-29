@@ -31,5 +31,5 @@ emptying the list later does not bring it back.
 ## Running
 
 Java 21, Spring Boot, auth-core and version-core as submodules. Ports 8270 (app) and 8271
-(health), both on localhost. Data in `./data` (H2). Build with `./gradlew clean build --parallel`;
+(health), both on localhost. Data in the VPS's PostgreSQL (database `milestones`; tests use in-memory H2). Build with `./gradlew clean build --parallel`;
 pushes to `master` are released and deployed.
