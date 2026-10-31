@@ -17,6 +17,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- What iOS shows while it starts the home-screen app, instead of black: this page's first frame, in the phone's theme. -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="/startup-light.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="/startup-dark.png">
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/app.css">
 </head>
@@ -35,11 +38,27 @@
   </header>
 
   <main id="page">
-    <div class="list" id="reached"></div>
+    <div class="list" id="reached"><div class="ghost" aria-hidden="true"><i style="display:block;height:62px"></i></div></div>
 
     <section>
       <h2>Ahead</h2>
-      <div class="list" id="ahead"></div>
+      <div class="list" id="ahead">
+        <!-- Faint cards where the milestones will appear, until the first answer; the first drawing replaces them. -->
+        <div class="ghost" aria-hidden="true">
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:220px;--h:15px;display:inline-block;vertical-align:middle"></i></div></div></div></article>
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:110px;--h:15px;display:inline-block;vertical-align:middle"></i></div><div class="sub"><i class="g" style="--w:150px;--h:10px;margin:4.75px 0"></i></div></div></div></article>
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:130px;--h:15px;display:inline-block;vertical-align:middle"></i></div><div class="sub"><i class="g" style="--w:150px;--h:10px;margin:4.75px 0"></i></div></div></div></article>
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:160px;--h:15px;display:inline-block;vertical-align:middle"></i></div><div class="sub"><i class="g" style="--w:150px;--h:10px;margin:4.75px 0"></i></div></div></div></article>
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:190px;--h:15px;display:inline-block;vertical-align:middle"></i></div><div class="sub"><i class="g" style="--w:150px;--h:10px;margin:4.75px 0"></i></div></div></div></article>
+          <article class="card">
+          <div class="row"><i class="g" style="--w:24px;--h:30px;border-radius:12px 12px 4px 4px;flex:none"></i><div class="grow"><div class="title"><i class="g" style="--w:140px;--h:15px;display:inline-block;vertical-align:middle"></i></div><div class="sub"><i class="g" style="--w:150px;--h:10px;margin:4.75px 0"></i></div></div></div></article>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -141,6 +160,8 @@
     el.hidden = !text;
     el.textContent = text || '';
     $('field').classList.toggle('fail', !!text);
+    // If the milestones can't be loaded, the faint cards give way to the notice.
+    if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
   }
 
   function el(tag, cls, text) {
