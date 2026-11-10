@@ -1,5 +1,6 @@
 package work.osmosis.milestones.web;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -28,9 +29,11 @@ import work.osmosis.milestones.help.StartNotices;
 /**
  * What the page reads and changes. Every change answers with the whole list, so the page simply
  * redraws from what the server now holds and two open tabs cannot drift apart for long.
+ * Changing anything needs milestones:edit; reading the list needs milestones:view.
  */
 @RestController
 @Transactional
+@RequiresPrivilege("milestones:edit")
 public class ApiController {
 
     static final int MAX_TITLE = 200;
@@ -47,6 +50,7 @@ public class ApiController {
 
     @GetMapping("/api/milestones")
     @Transactional(readOnly = true)
+    @RequiresPrivilege("milestones:view")
     public Map<String, Object> list() {
         // A step added a moment ago is only cascaded at flush; flush first so it comes back with its id.
         milestones.flush();
@@ -141,6 +145,7 @@ public class ApiController {
 
     /** The token the page needs before it may change anything, as on the fleet's other pages. */
     @GetMapping("/api/csrf")
+    @RequiresPrivilege("milestones:*")
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }

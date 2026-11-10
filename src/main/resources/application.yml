@@ -41,6 +41,8 @@ logging:
 
 osmosis:
   auth:
+    # The privilege prefix: milestones:view reads the list, milestones:edit changes it (the owner holds both).
+    service: milestones
     public-paths: /sw.js,/favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
 
 milestones:

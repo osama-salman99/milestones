@@ -5,6 +5,11 @@ day and a night ("Learn to sail", "Plan a summer trip").
 
 Page: https://milestones.example.test (behind the example.test sign-in).
 
+Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any
+`milestones:` privilege opens the page; `milestones:view` reads the list (and the notification key),
+`milestones:edit` makes every change, a phone's notification sign-up included. Someone holding no
+`milestones:` privilege sees a "no access" page. The service worker, manifest and icons stay public.
+
 ## How it works
 
 - A **milestone** is one big thing. It can have a date to start on; until then the card says how
