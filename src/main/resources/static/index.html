@@ -644,10 +644,21 @@
     var input = $('add-title');
     var title = input.value.trim();
     if (!title) { return; }
+    input.focus();
     send('POST', '/api/milestones', { title: title }).then(function () {
       if (!$('problem').hidden) { return; }
       input.value = '';
     });
+  });
+
+  // The + puts the cursor in the field, opening a phone's keyboard, while there is nothing to add yet.
+  // Pressing it never takes the cursor away, so the keyboard stays up for the next one.
+  var plus = $('add').querySelector('button[type="submit"]');
+  plus.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  plus.addEventListener('click', function (e) {
+    if ($('add-title').value.trim()) { return; }
+    e.preventDefault();
+    $('add-title').focus();
   });
 
   // Another device may have changed the list: catch up whenever this tab comes back into view,
