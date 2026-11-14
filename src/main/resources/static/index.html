@@ -125,14 +125,14 @@
   }
 
   // Every change answers with the whole list; the page redraws from it.
-  function send(method, path, body, retry) {
+  function send(method, path, body, retry, undo) {
     return csrfToken(retry).then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       headers[token.headerName] = token.token;
       return fetch(path, { method: method, credentials: 'same-origin', headers: headers,
         body: body === undefined ? undefined : JSON.stringify(body) });
     }).then(function (r) {
-      if (r.status === 403 && !retry) { return send(method, path, body, true); }
+      if (r.status === 403 && !retry) { return send(method, path, body, true, undo); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
@@ -143,7 +143,30 @@
       problem(null);
       items = data.milestones;
       render();
-    }).catch(function (e) { problem(e.message); });
+    }).catch(function (e) { problem(e.message); if (undo) { undo(); } });
+  }
+
+  // A tick shows at once, without waiting for the server; if the save fails, the list goes back to how
+  // it was and the problem strip says why.
+  function sendAtOnce(method, path, body, change) {
+    var before = JSON.parse(JSON.stringify(items));
+    change();
+    render();
+    return send(method, path, body, false, function () { items = before; render(); });
+  }
+
+  function stepById(id) {
+    for (var i = 0; i < items.length; i++) {
+      for (var j = 0; j < items[i].steps.length; j++) { if (items[i].steps[j].id === id) { return items[i].steps[j]; } }
+    }
+    return null;
+  }
+
+  function markStep(id, done) {
+    return sendAtOnce('PATCH', '/api/steps/' + id, { done: done }, function () {
+      var s = stepById(id);
+      if (s) { s.done = done; s.doneAt = done ? new Date().toISOString() : null; }
+    });
   }
 
   function load() {
@@ -290,7 +313,9 @@
     var row = el('div', 'row');
 
     row.appendChild(button('tick' + (reached ? ' on' : ''), '', reached ? 'Not reached yet' : 'Mark reached', function () {
-      send('PATCH', '/api/milestones/' + m.id, { reached: !reached });
+      sendAtOnce('PATCH', '/api/milestones/' + m.id, { reached: !reached }, function () {
+        items.forEach(function (x) { if (x.id === m.id) { x.reachedAt = reached ? null : new Date().toISOString(); } });
+      });
     }));
 
     var grow = el('div', 'grow');
@@ -329,7 +354,7 @@
     if (next) {
       var line = el('div', 'next');
       line.appendChild(button('tick small', '', 'Mark "' + next.title + '" done', function () {
-        send('PATCH', '/api/steps/' + next.id, { done: true });
+        markStep(next.id, true);
       }));
       var nextName = el('span', 'name', next.title);
       nextName.addEventListener('click', function () { open[m.id] = true; render(); });
@@ -363,7 +388,7 @@
         row.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
       }
       row.appendChild(button('tick small' + (s.done ? ' on' : ''), '', s.done ? 'Not done yet' : 'Mark done', function () {
-        send('PATCH', '/api/steps/' + s.id, { done: !s.done });
+        markStep(s.id, !s.done);
       }));
       if (renaming === 's' + s.id) {
         var input = renameInput(s.title, function (title) {
