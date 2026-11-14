@@ -361,6 +361,9 @@ h2::before {
 
 /* Stepping stones, drawn as stones: lit once crossed. */
 .stones { display: inline-flex; gap: 4px; align-items: center; }
+/* Three weeks and more with nothing done: a muted hourglass and how long, never a coloured warning. */
+.quiet { display: inline-flex; align-items: center; gap: 4px; }
+.quiet svg { flex: none; opacity: .8; }
 .stone { width: 9px; height: 7px; border-radius: 4px; background: rgba(var(--lift), .16); }
 .stone.on { background: var(--gold); box-shadow: 0 0 6px color-mix(in srgb, var(--gold) 70%, transparent); }
 

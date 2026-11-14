@@ -99,6 +99,7 @@ class ApiTest {
         String stepped = mvc.perform(json(post("/api/milestones/" + id + "/steps"), "{\"title\":\"Book appointment\"}"))
                 .andExpect(jsonPath("$.milestones[6].steps[0].title").value("Book appointment"))
                 .andExpect(jsonPath("$.milestones[6].steps[0].done").value(false))
+                .andExpect(jsonPath("$.milestones[6].steps[0].createdAt").isString())
                 .andReturn().getResponse().getContentAsString();
         long stepId = idOf(stepped, "$.milestones[6].steps[0].id");
 

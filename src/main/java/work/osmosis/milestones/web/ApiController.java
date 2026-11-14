@@ -191,6 +191,7 @@ public class ApiController {
             Map<String, Object> step = new LinkedHashMap<>();
             step.put("id", s.getId());
             step.put("title", s.getTitle());
+            step.put("createdAt", s.getCreatedAt().toString());
             step.put("done", s.getDoneAt() != null);
             step.put("doneAt", s.getDoneAt() == null ? null : s.getDoneAt().toString());
             return step;

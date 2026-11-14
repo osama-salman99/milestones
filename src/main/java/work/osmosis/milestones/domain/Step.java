@@ -49,6 +49,7 @@ public class Step {
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public int getPosition() { return position; }
+    public Instant getCreatedAt() { return createdAt; }
     public Instant getDoneAt() { return doneAt; }
     public void setDoneAt(Instant doneAt) { this.doneAt = doneAt; }
 }
