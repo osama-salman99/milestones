@@ -26,10 +26,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import work.osmosis.milestones.domain.MilestoneRepository;
 
 @SpringBootTest(properties = {
         "SSO_SIGNING_KEY=test-signing-key",
@@ -37,6 +37,7 @@ import work.osmosis.milestones.domain.MilestoneRepository;
         "management.server.port=0"
 })
 @AutoConfigureMockMvc
+@Import(SampleList.class)
 class ApiTest {
 
     @Autowired
@@ -50,7 +51,7 @@ class ApiTest {
 
     /**
      * Every test starts on a brand-new database, exactly as the app finds one on its first start:
-     * every table emptied, then the same start-up steps run again (the starter list and the like).
+     * every table emptied, then the same start-up steps run again (the sample list and the like).
      * This used to restart the whole app after each test instead, which cost ~1.5 s a test.
      */
     @BeforeEach
@@ -68,12 +69,6 @@ class ApiTest {
         }
     }
 
-    @Autowired
-    StarterList starterList;
-
-    @Autowired
-    MilestoneRepository milestones;
-
     private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
             SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
 
@@ -90,25 +85,6 @@ class ApiTest {
         mvc.perform(get("/api/milestones"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", startsWith("https://auth.example.test/")));
-    }
-
-    @Test
-    void aNewListStartsWithTheStarterMilestonesInOrder() throws Exception {
-        mvc.perform(get("/api/milestones").cookie(SIGNED_IN))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.milestones", hasSize(6)))
-                .andExpect(jsonPath("$.milestones[0].title").value("Learn to sail"))
-                .andExpect(jsonPath("$.milestones[0].steps[*].title").value(
-                        org.hamcrest.Matchers.contains("Find a club", "Book a lesson", "Read up on knots")))
-                .andExpect(jsonPath("$.milestones[5].title").value("Fix the garden gate"));
-    }
-
-    @Test
-    void theStarterListIsNeverAddedTwice() throws Exception {
-        milestones.deleteAll();
-        starterList.run(null);
-        mvc.perform(get("/api/milestones").cookie(SIGNED_IN))
-                .andExpect(jsonPath("$.milestones", hasSize(0)));
     }
 
     @Test

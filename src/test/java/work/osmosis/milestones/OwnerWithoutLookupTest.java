@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "milestones.notifications.enabled=false"
 })
 @AutoConfigureMockMvc
+@Import(SampleList.class)
 class OwnerWithoutLookupTest {
 
     /** The contract's test vectors (key test-signing-key-0123456789, owner owner, exp 4102444800). */
