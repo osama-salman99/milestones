@@ -413,10 +413,11 @@ h2::before {
 
 .detail { margin: 14px 0 2px 38px; display: grid; gap: 14px; }
 .label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); margin-bottom: 6px; }
-.steps { display: grid; gap: 2px; }
-.step { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; }
+.steps { display: grid; gap: 0; }
+/* Each line is 44pt tall, so its pebble, its name and its × are full-size targets that don't overlap the next line. */
+.step { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
 /* A dotted trail from each stone down to the next, ending at the empty line for a new one. */
-.step:not(.addstep)::before { content: ''; position: absolute; left: 10px; top: 28px; bottom: -6px; border-left: 2px dotted color-mix(in srgb, var(--gold) 45%, transparent); pointer-events: none; }
+.step:not(.addstep)::before { content: ''; position: absolute; left: 10px; top: 33px; bottom: -10px; border-left: 2px dotted color-mix(in srgb, var(--gold) 45%, transparent); pointer-events: none; }
 /* Finished stones fade and soften the further up they sit (the page sets how far for each). */
 .step.done { opacity: var(--fade, 1); filter: blur(var(--soften, 0)); transition: opacity 300ms ease, filter 300ms ease; }
 .step .name { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
@@ -433,6 +434,10 @@ h2::before {
     border-radius: 8px;
     cursor: pointer;
     opacity: .55;
+    /* A 44pt target around the small ×, spilling into the line's padding and the card's edge. */
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -12px -10px -8px;
 }
 .x:focus-visible { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); outline: none; }
 /* The empty line a new stepping stone is typed on: looks like the others, just not written yet. */
@@ -486,6 +491,16 @@ h2::before {
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 .btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+
+/* ── 44pt targets for the small controls, without changing how they look: an invisible layer
+   around each one takes the tap (Apple's minimum is 44x44pt). */
+.tick { position: relative; }
+.tick::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.btn.small, .tools .btn { position: relative; }
+.btn.small::before, .tools .btn::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.datechip input { inset: calc(min(0px, (100% - 44px) / 2)) 0; height: auto; }
+/* The line a new stone is typed on: the field fills the whole 44pt line, not just its text. */
+.addstep .name { padding: 10px 0; margin: -10px 0; }
 
 .card.reached { opacity: calc(.62 * var(--fade, 1)); filter: blur(var(--soften, 0)); transition: opacity 300ms ease, filter 300ms ease, border-color 220ms ease, background 220ms ease; }
 /* One opened to look at or change comes back into focus. */
