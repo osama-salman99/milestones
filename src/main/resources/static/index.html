@@ -340,11 +340,26 @@
       sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' stepping stones'));
     }
     if (sub.childNodes.length) { grow.appendChild(sub); }
-    grow.addEventListener('click', function () {
+    function toggle() {
       if (renaming === 'm' + m.id) { return; }
       open[m.id] = !open[m.id];
       render();
-    });
+      // Keep the keyboard on the card that was just opened or closed.
+      var again = document.querySelector('.card[data-id="' + m.id + '"] .grow');
+      if (again && document.activeElement === document.body) { again.focus({ preventScroll: true }); }
+    }
+    grow.addEventListener('click', toggle);
+    // A real control for keyboards and VoiceOver: focusable, Enter or Space opens it, and says whether it is open.
+    if (renaming !== 'm' + m.id) {
+      grow.setAttribute('role', 'button');
+      grow.tabIndex = 0;
+      grow.setAttribute('aria-expanded', open[m.id] ? 'true' : 'false');
+      grow.addEventListener('keydown', function (e) {
+        if (e.target !== grow || (e.key !== 'Enter' && e.key !== ' ')) { return; }
+        e.preventDefault();
+        toggle();
+      });
+    }
     row.appendChild(grow);
     c.appendChild(row);
 
