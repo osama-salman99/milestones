@@ -21,8 +21,6 @@
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
     --glass-touch: rgba(26, 25, 22, .42);
-    --menu: rgba(28, 27, 24, .92);
-    --menu-solid: rgb(28, 27, 24);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --sun-ink: var(--sun);
@@ -37,8 +35,6 @@
         --lift: 55, 50, 42;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
-        --menu: rgba(255, 255, 255, .94);
-        --menu-solid: #FFFFFF;
         --shadow: rgba(60, 55, 45, .18);
         --field-opacity: .34;
         --sun-ink: #7A7266;
@@ -168,8 +164,6 @@ h2::before {
     box-shadow: 0 0 8px var(--gold);
 }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
-
 /* ── buttons ── glass, except the one you are most likely to want. */
 .btn {
     font: inherit;
@@ -195,55 +189,10 @@ h2::before {
     letter-spacing: -.01em;
 }
 .btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
-/* .btn's display would otherwise override the hidden attribute and show "Show undone (0)". */
+/* .btn's display would otherwise override the hidden attribute and show "Turn on" after notifications were refused. */
 .btn[hidden] { display: none; }
 .btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-/* ── "More": a small menu floating over the page ── */
-.more { position: relative; }
-.more summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 9px 12px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    font-size: 15px;
-    color: var(--soft);
-    transition: color 200ms ease, background 200ms ease;
-}
-.more summary::-webkit-details-marker { display: none; }
-.more summary::after { content: " ▾"; }
-.more[open] summary::after { content: " ▴"; }
-.more[open] summary { color: var(--text); background: rgba(var(--lift), .06); }
-.more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.moremenu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 10;
-    min-width: 190px;
-    display: flex;
-    flex-direction: column;
-    padding: 5px;
-    background: var(--menu);
-    border: 1px solid rgba(var(--lift), .12);
-    border-radius: 14px;
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: 0 14px 40px var(--shadow);
-}
-.btn.menuitem {
-    text-align: left;
-    white-space: nowrap;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 9px;
-    background: none;
-    color: var(--text);
-}
-.btn.menuitem:focus-visible { outline-offset: -2px; }
-.btn.menuitem.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
 /* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
 .notice {
@@ -273,12 +222,13 @@ h2::before {
 .list[hidden] { display: none; }
 
 .card {
-    --c: var(--soft);
+    --c: var(--gold);
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding: 16px 18px;
-    border-radius: 18px;
+    padding: 14px 16px;
+    /* Cut like a stone slab: rounded at the head, square at the foot, which is lit. */
+    border-radius: 30px 30px 12px 12px;
     background: var(--glass);
     border: 1px solid var(--glass-edge);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -294,11 +244,7 @@ h2::before {
     opacity: .22;
     pointer-events: none;
 }
-.card.undone { opacity: .5; }
-/* Milestone cards are cut like a stone slab: rounded at the head, square at the foot, which is lit. */
-.card { border-radius: 30px 30px 12px 12px; }
 #ahead .card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 50%, transparent), transparent 70%); pointer-events: none; }
-.card.undone::before { opacity: 0; }
 
 
 /* ── adding: one glass field and the lit button ── */
@@ -347,7 +293,6 @@ h2::before {
 .input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
 
 /* ── a milestone ── */
-.card { --c: var(--gold); padding: 14px 16px; }
 .card.open { border-color: rgba(var(--lift), .16); }
 .row { display: flex; align-items: flex-start; gap: 12px; }
 /* With only a title beside it, the tick and the title share one middle line. */
@@ -400,7 +345,6 @@ h2::before {
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
 .tick.on { background: var(--gold); border-color: var(--gold); }
 .tick.on::after { border-color: #1B0F24; }
-.tick.small { width: 20px; height: 20px; margin-top: 2px; }
 .tick.small::after { width: 7px; height: 4px; }
 
 /* Shaped like what they mark: a milestone is a marker post, a stepping stone a pebble. */
@@ -525,10 +469,9 @@ a { color: var(--gold-ink); }
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
 @media (hover: none) {
-    .card, .moremenu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
     .card::before { opacity: .26; }
-    .moremenu { background: var(--menu-solid); }
 }
 
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
@@ -537,19 +480,15 @@ a { color: var(--gold-ink); }
 @media (hover: hover) and (pointer: fine) {
     .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
-    .btn.menuitem:hover { background: rgba(var(--lift), .08); }
     .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
     .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
-    .more summary:hover { color: var(--text); background: rgba(var(--lift), .06); }
     .datechip:hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .datechip.set:hover { border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
     .x:hover { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); }
 }
 .btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.btn.menuitem:active { background: rgba(var(--lift), .08); transition-duration: 60ms; }
 .card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
 .tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
-.more summary:active { color: var(--text); background: rgba(var(--lift), .06); transition-duration: 60ms; }
 .x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: 60ms; }
 
 @media (prefers-reduced-motion: reduce) {
