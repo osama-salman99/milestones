@@ -457,7 +457,7 @@
     aheadBox.replaceChildren();
     now.forEach(function (m) { aheadBox.appendChild(card(m)); });
     waiting.forEach(function (m) { aheadBox.appendChild(card(m)); });
-    if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing above.' : 'Nothing yet. Add the first big thing above.')); }
+    if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing below.' : 'Nothing yet. Add the first big thing below.')); }
 
     reachedBox.replaceChildren();
     reached.forEach(function (m, i) {
