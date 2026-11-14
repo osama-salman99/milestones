@@ -323,6 +323,20 @@
     row.appendChild(grow);
     c.appendChild(row);
 
+    // On a milestone that is on now, its next stepping stone sits on the card, ready to cross in one
+    // tap; tapping its name opens the card. Opened, the full list below takes over.
+    var next = !reached && !waiting && !open[m.id] && m.steps.filter(function (s) { return !s.done; })[0];
+    if (next) {
+      var line = el('div', 'next');
+      line.appendChild(button('tick small', '', 'Mark "' + next.title + '" done', function () {
+        send('PATCH', '/api/steps/' + next.id, { done: true });
+      }));
+      var nextName = el('span', 'name', next.title);
+      nextName.addEventListener('click', function () { open[m.id] = true; render(); });
+      line.appendChild(nextName);
+      c.appendChild(line);
+    }
+
     if (open[m.id]) { c.appendChild(detail(m, reached)); }
     return c;
   }

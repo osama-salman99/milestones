@@ -410,6 +410,11 @@ h2::before {
 .step:nth-child(3n+2) .tick.small, .stone:nth-child(3n+2) { border-radius: 45% 55% 40% 60% / 52% 44% 56% 48%; }
 .step:nth-child(3n) .tick.small, .stone:nth-child(3n) { border-radius: 52% 48% 62% 38% / 44% 58% 42% 56%; }
 .stone { width: 10px; }
+/* The next stepping stone, on the card of a milestone that is on now: a pebble to cross it and its name,
+   lined up with the stones in the opened card. 40pt tall plus the card's padding below gives the pebble its 44pt. */
+.next { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 4px 0 -10px 38px; }
+.next .tick.small { margin-top: 0; border-radius: 58% 42% 52% 48% / 60% 50% 50% 40%; }
+.next .name { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; cursor: pointer; }
 
 .detail { margin: 14px 0 2px 38px; display: grid; gap: 14px; }
 .label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); margin-bottom: 6px; }
