@@ -712,8 +712,17 @@
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
     navigator.serviceWorker.register('/sw.js').then(function (reg) {
       if (Notification.permission === 'granted') { subscribe(reg); return; }
+      if (askedLater()) { return; }
       askForPush(reg, Notification.permission === 'denied');
     }).catch(function () {});
+  }
+
+  // "Not now" is remembered for 30 days, so the ask doesn't come back on every open.
+  var LATER_MS = 30 * 86400000;
+  function askedLater() {
+    var at = 0;
+    try { at = +localStorage.getItem('push-later') || 0; } catch (e) {}
+    return at > 0 && Date.now() - at < LATER_MS;
   }
 
   function askForPush(reg, denied) {
@@ -723,7 +732,10 @@
       : 'Get a quiet notification on the day a milestone starts.';
     $('pushon').hidden = denied;
     box.hidden = false;
-    $('pushlater').onclick = function () { box.hidden = true; };
+    $('pushlater').onclick = function () {
+      box.hidden = true;
+      try { localStorage.setItem('push-later', String(Date.now())); } catch (e) {}
+    };
     $('pushon').onclick = function () {
       // Straight from the tap, or iOS refuses to ask.
       Notification.requestPermission().then(function (p) {
