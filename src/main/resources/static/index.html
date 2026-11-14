@@ -100,6 +100,9 @@
   </form>
 </div>
 
+<!-- After a delete: what went, and a way to have it back for a few seconds (as in Cart). -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="what" id="toast-what"></span><button class="btn undo" id="undo" type="button">Undo</button></div>
+
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
 <script src="https://example.test/osmosis-badge.js"></script>
 <script src="https://example.test/osmosis-fit.js" defer></script>
@@ -114,6 +117,9 @@
   // Which cards are opened up, and which title is being renamed; both kept across redraws.
   var open = {};
   var renaming = null;
+  // A milestone or stepping stone just deleted, kept here for a few seconds so Undo can bring it back; the
+  // server only hears about it when the time is up, another delete comes, or the app goes to the background.
+  var gone = null;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -141,7 +147,7 @@
       return r.json();
     }).then(function (data) {
       problem(null);
-      items = data.milestones;
+      items = withoutGone(data.milestones);
       render();
     }).catch(function (e) { problem(e.message); if (undo) { undo(); } });
   }
@@ -169,10 +175,62 @@
     });
   }
 
+  // Deleting takes the thing away at once and offers Undo for five seconds, rather than asking first.
+  function deleteLater(kind, id, title) {
+    flushDelete();
+    var where = null;
+    items.forEach(function (m, i) {
+      if (kind === 'milestone' && m.id === id) { where = { list: items, at: i }; }
+      if (kind === 'step') { m.steps.forEach(function (s, j) { if (s.id === id) { where = { list: m.steps, at: j, mid: m.id }; } }); }
+    });
+    if (!where) { return; }
+    csrfToken().catch(function () {});
+    var thing = where.list.splice(where.at, 1)[0];
+    if (kind === 'milestone') { delete open[id]; }
+    gone = { kind: kind, id: id, thing: thing, where: where, timer: setTimeout(flushDelete, 5000) };
+    $('toast-what').textContent = 'Deleted ' + title;
+    $('toast').hidden = false;
+    render();
+  }
+  function flushDelete() {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    $('toast').hidden = true;
+    // If the server refuses, the list is fetched again so what it still has shows again.
+    send('DELETE', (g.kind === 'milestone' ? '/api/milestones/' : '/api/steps/') + g.id, undefined, false, load);
+  }
+  // A list arriving from the server while Undo is still offered must not bring the deleted thing back.
+  function withoutGone(list) {
+    if (!gone) { return list; }
+    if (gone.kind === 'milestone') { return list.filter(function (m) { return m.id !== gone.id; }); }
+    list.forEach(function (m) { m.steps = m.steps.filter(function (s) { return s.id !== gone.id; }); });
+    return list;
+  }
+  $('undo').addEventListener('click', function () {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    $('toast').hidden = true;
+    // The list may have been redrawn from the server since, so the thing goes back into today's copy.
+    var list = items;
+    if (g.kind === 'step') {
+      var m = items.filter(function (x) { return x.id === g.where.mid; })[0];
+      if (!m) { return; }
+      list = m.steps;
+    }
+    list.splice(Math.min(g.where.at, list.length), 0, g.thing);
+    render();
+  });
+  window.addEventListener('pagehide', flushDelete);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { flushDelete(); } });
+
   function load() {
     return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the list (' + r.status + ').')); })
-      .then(function (data) { problem(null); items = data.milestones; render(); openAtAhead(); })
+      .then(function (data) { problem(null); items = withoutGone(data.milestones); render(); openAtAhead(); })
       .catch(function (e) { problem(e.message); });
   }
 
@@ -418,7 +476,7 @@
         row.appendChild(name);
       }
       row.appendChild(button('x', '×', 'Remove stepping stone', function () {
-        send('DELETE', '/api/steps/' + s.id);
+        deleteLater('step', s.id, s.title);
       }));
       list.appendChild(row);
     });
@@ -457,10 +515,7 @@
     var tools = el('div', 'tools');
     tools.appendChild(button('btn', 'Rename', null, function () { renaming = 'm' + m.id; render(); }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
-      if (confirm('Delete "' + m.title + '"' + (m.steps.length ? ' and its ' + m.steps.length + ' stepping stones' : '') + '?')) {
-        delete open[m.id];
-        send('DELETE', '/api/milestones/' + m.id);
-      }
+      deleteLater('milestone', m.id, m.title);
     }));
     d.appendChild(tools);
     return d;

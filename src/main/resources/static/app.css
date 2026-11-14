@@ -29,6 +29,7 @@
     --wait-sub: color-mix(in srgb, var(--soft) 78%, var(--night));
     --wait-from: color-mix(in srgb, var(--sun) 62%, var(--night));
     --wait-edge: color-mix(in srgb, var(--soft) 64%, var(--night));
+    --solid: #23221F;   /* a strip that must stay readable over anything: the Undo strip */
 }
 @media (prefers-color-scheme: light) {
     :root {
@@ -47,6 +48,7 @@
         --wait-sub: var(--soft);
         --wait-from: color-mix(in srgb, var(--sun-ink) 85%, var(--text));
         --wait-edge: color-mix(in srgb, var(--soft) 80%, var(--night));
+        --solid: #FFFFFF;
     }
 }
 
@@ -284,6 +286,33 @@ h2::before {
 .keys #page { padding-bottom: 90px; }
 /* While a card is being edited the add field would only cover it. */
 .keys:has(#page :focus) .dock { display: none; }
+
+/* After a delete: a solid strip just above the add field, with Undo on its right (as in Cart). */
+.toast {
+    position: fixed;
+    z-index: 30;
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: 440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 16px;
+    border-radius: 14px;
+    background: var(--solid);
+    color: var(--text);
+    border: 1px solid rgba(var(--lift), .12);
+    box-shadow: 0 14px 40px var(--shadow);
+    animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.toast[hidden] { display: none; }
+.toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.toast .undo { flex: none; min-height: 44px; font-weight: 800; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.keys .toast { display: none; }
 /* Add is a round button with a plus, as tall as the field beside it. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .input {
