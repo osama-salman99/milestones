@@ -189,15 +189,27 @@
     if (kind === 'milestone') { delete open[id]; }
     gone = { kind: kind, id: id, thing: thing, where: where, timer: setTimeout(flushDelete, 5000) };
     $('toast-what').textContent = 'Deleted ' + title;
+    ++toastShown;
+    $('toast').classList.remove('closing');
     $('toast').hidden = false;
     render();
+  }
+  // The strip after a delete fades away instead of vanishing.
+  var toastShown = 0;
+  function hideToast() {
+    var t = $('toast'), shown = ++toastShown;
+    if (t.hidden || t.classList.contains('closing')) { return; }
+    t.classList.add('closing');
+    var a = t.getAnimations().filter(function (x) { return /^toast-(out|fade)$/.test(x.animationName); })[0];
+    function end() { if (shown === toastShown) { t.hidden = true; } t.classList.remove('closing'); }
+    if (a) { a.finished.then(end, end); } else { end(); }
   }
   function flushDelete() {
     if (!gone) { return; }
     var g = gone;
     gone = null;
     clearTimeout(g.timer);
-    $('toast').hidden = true;
+    hideToast();
     // If the server refuses, the list is fetched again so what it still has shows again.
     send('DELETE', (g.kind === 'milestone' ? '/api/milestones/' : '/api/steps/') + g.id, undefined, false, load);
   }
@@ -213,7 +225,7 @@
     var g = gone;
     gone = null;
     clearTimeout(g.timer);
-    $('toast').hidden = true;
+    hideToast();
     // The list may have been redrawn from the server since, so the thing goes back into today's copy.
     var list = items;
     if (g.kind === 'step') {
@@ -227,10 +239,20 @@
   window.addEventListener('pagehide', flushDelete);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { flushDelete(); } });
 
+  var lastAnswer = null;   // the server's last answer, as text
   function load() {
     return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the list (' + r.status + ').')); })
-      .then(function (data) { problem(null); items = withoutGone(data.milestones); render(); openAtAhead(); })
+      .then(function (data) {
+        problem(null);
+        // Coming back to the app reloads the list; an unchanged answer keeps the page as drawn, so nothing flickers.
+        var text = JSON.stringify(data);
+        if (text === lastAnswer && !gone) { return; }
+        lastAnswer = text;
+        items = withoutGone(data.milestones);
+        render();
+        openAtAhead();
+      })
       .catch(function (e) { problem(e.message); });
   }
 
@@ -618,10 +640,29 @@
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
   var settling = null;   // the card just dropped: it also sets itself down
 
+  // Cards, the Ahead heading and the empty-list line are tracked, so the heading moves with the cards
+  // around it; a card that opened unfolds downwards, anything new fades in, and a stone or tick just
+  // filled fills in instead of switching.
+  function tracked() {
+    var all = [];
+    document.querySelectorAll('.card[data-id]').forEach(function (c) { all.push([c.dataset.id, c]); });
+    document.querySelectorAll('#page section > h2, #page .empty').forEach(function (h) { all.push([h.tagName + h.className, h]); });
+    return all;
+  }
+
   function where() {
     var at = {};
-    document.querySelectorAll('.card[data-id]').forEach(function (c) { at[c.dataset.id] = c.getBoundingClientRect().top; });
-    document.querySelectorAll('.step[data-sid]').forEach(function (s) { at['s' + s.dataset.sid] = inCard(s); });
+    tracked().forEach(function (k) {
+      var r = k[1].getBoundingClientRect();
+      at[k[0]] = { top: r.top, h: r.height };
+    });
+    document.querySelectorAll('.step[data-sid]').forEach(function (s) { at['s' + s.dataset.sid] = { top: inCard(s) }; });
+    document.querySelectorAll('.card[data-id]').forEach(function (c) {
+      at['on' + c.dataset.id] = c.querySelectorAll('.stone.on').length;
+      at['open' + c.dataset.id] = c.classList.contains('open');
+      at['tick' + c.dataset.id] = c.querySelector('.row > .tick.on') ? 1 : 0;
+    });
+    document.querySelectorAll('.step[data-sid]').forEach(function (s) { at['tick s' + s.dataset.sid] = s.querySelector('.tick.on') ? 1 : 0; });
     return at;
   }
 
@@ -629,35 +670,65 @@
     return s.getBoundingClientRect().top - s.closest('.card').getBoundingClientRect().top;
   }
 
+  function fadeIn(n, ms) {
+    n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: ms || 220, easing: 'ease-out' });
+  }
+
+  function fill(n) {
+    n.animate(still.matches ? [{ opacity: .3 }, { opacity: 1 }] : [{ opacity: .3, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
+
+  var drawn = false;
   function glide(before) {
     var dropped = settling;
     settling = null;
-    if (still.matches) { return; }
-    document.querySelectorAll('.card[data-id]').forEach(function (c) {
-      var was = before[c.dataset.id];
-      if (was === undefined) { return; }
-      var by = was - c.getBoundingClientRect().top;
+    // The first drawing replaces the faint shapes: nothing to move from.
+    if (!drawn) { drawn = true; return; }
+    var ease = 'cubic-bezier(.2, .8, .2, 1)';
+    tracked().forEach(function (k) {
+      var c = k[1], was = before[k[0]], r = c.getBoundingClientRect();
+      if (!was) { fadeIn(c); return; }
+      if (c.dataset.id) {
+        var on = c.querySelectorAll('.stone.on');
+        for (var i = before['on' + c.dataset.id] || 0; i < on.length; i++) { fill(on[i]); }
+        var tk = c.querySelector('.row > .tick.on');
+        if (tk && !before['tick' + c.dataset.id]) { fill(tk); }
+      }
+      if (still.matches) { return; }
+      var by = was.top - r.top;
       var isDropped = dropped && dropped.id === c.dataset.id;
-      if (Math.abs(by) < 1 && !isDropped) { return; }
+      var grew = c.dataset.id && r.height > was.h + 1 ? r.height - was.h : 0;
+      if (Math.abs(by) < 1 && !isDropped && !grew) { return; }
+      // Far jumps would streak across the screen; those only fade in.
+      if (Math.abs(by) > window.innerHeight) { fadeIn(c, 300); return; }
       var from = { transform: 'translateY(' + by + 'px)' };
       var to = { transform: 'none' };
+      if (grew) {
+        var round = getComputedStyle(c).borderRadius;
+        from.clipPath = 'inset(0 0 ' + grew + 'px 0 round ' + round + ')';
+        to.clipPath = 'inset(0 0 0 0 round ' + round + ')';
+      }
       if (isDropped) {
         from.transform += ' scale(1.03)';
         from.boxShadow = dropped.shadow;
         to.boxShadow = '0 0 0 transparent';
         c.classList.add('settling');
       }
-      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: ease })
         .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
     });
-    // A stone ticked off rises to join the finished ones; one put back drops down again.
+    // A stone ticked off rises to join the finished ones; one put back drops down again; a new one fades in.
     document.querySelectorAll('.step[data-sid]').forEach(function (s) {
       var was = before['s' + s.dataset.sid];
-      if (was === undefined) { return; }
-      var by = was - inCard(s);
+      var tk = s.querySelector('.tick.on');
+      if (tk && before['tick s' + s.dataset.sid] === 0) { fill(tk); }
+      if (was === undefined) { if (before['open' + s.closest('.card').dataset.id]) { fadeIn(s); } return; }
+      if (still.matches) { return; }
+      var by = was.top - inCard(s);
       if (Math.abs(by) < 1) { return; }
       s.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }],
-        { duration: 360, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+        { duration: 360, easing: ease });
     });
   }
 

@@ -311,7 +311,10 @@ h2::before {
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .toast .undo { flex: none; min-height: 44px; font-weight: 800; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.toast.closing { animation: toast-out 160ms ease-in forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: toast-fade 160ms ease-out; } .toast.closing { animation: toast-fade 160ms ease-in reverse forwards; } }
+@keyframes toast-fade { from { opacity: 0; } }
 .keys .toast { display: none; }
 /* Add is a round button with a plus, as tall as the field beside it. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
