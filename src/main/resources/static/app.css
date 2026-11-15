@@ -24,11 +24,11 @@
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --sun-ink: var(--sun);
-    /* A milestone not started yet is drawn in quieter colours, each still readable (4.5:1 for words, 3:1 for its tick). */
-    --wait-title: color-mix(in srgb, var(--text) 62%, var(--night));
-    --wait-sub: color-mix(in srgb, var(--soft) 78%, var(--night));
-    --wait-from: color-mix(in srgb, var(--sun) 62%, var(--night));
-    --wait-edge: color-mix(in srgb, var(--soft) 64%, var(--night));
+    /* A milestone not started yet is drawn clearly greyed out: faded colours, but still solid text rather than see-through. */
+    --wait-title: color-mix(in srgb, var(--text) 44%, var(--night));
+    --wait-sub: color-mix(in srgb, var(--soft) 54%, var(--night));
+    --wait-from: color-mix(in srgb, var(--sun) 46%, var(--night));
+    --wait-edge: color-mix(in srgb, var(--soft) 40%, var(--night));
     --solid: #23221F;   /* a strip that must stay readable over anything: the Undo strip */
 }
 @media (prefers-color-scheme: light) {
@@ -44,10 +44,10 @@
         --shadow: rgba(60, 55, 45, .18);
         --field-opacity: .34;
         --sun-ink: #7A7266;
-        --wait-title: color-mix(in srgb, var(--text) 66%, var(--night));
-        --wait-sub: var(--soft);
-        --wait-from: color-mix(in srgb, var(--sun-ink) 85%, var(--text));
-        --wait-edge: color-mix(in srgb, var(--soft) 80%, var(--night));
+        --wait-title: color-mix(in srgb, var(--text) 42%, var(--night));
+        --wait-sub: color-mix(in srgb, var(--soft) 58%, var(--night));
+        --wait-from: color-mix(in srgb, var(--sun-ink) 62%, var(--night));
+        --wait-edge: color-mix(in srgb, var(--soft) 45%, var(--night));
         --solid: #FFFFFF;
     }
 }
@@ -500,15 +500,17 @@ h2::before {
 /* One opened to look at or change comes back into focus. */
 .card.reached.open { opacity: .85; filter: none; }
 #reached:not(:empty) { margin: 22px 0 26px; align-content: end; }
-/* Not started yet: still on the list, but quieter than what is on now: dimmer colours rather than see-through,
-   so the words stay readable. */
+/* Not started yet: still on the list, but clearly greyed out next to what is on now: faded colours rather than
+   see-through, so the words stay crisp. */
 .card.waiting:not(.open) .title { color: var(--wait-title); }
 .card.waiting:not(.open) .sub { color: var(--wait-sub); }
 .card.waiting:not(.open) .from { color: var(--wait-from); }
 .card.waiting:not(.open) > .row > .tick:not(:active) { border-color: var(--wait-edge); }
 @media (hover: hover) and (pointer: fine) { .card.waiting:not(.open) > .row > .tick:hover { border-color: var(--gold); } }
 .card.waiting:not(.open) .stone.on { background: var(--wait-edge); box-shadow: none; }
-.card.waiting:not(.open)::before { opacity: .08; }
+.card.waiting:not(.open) .stone:not(.on) { background: rgba(var(--lift), .08); }
+.card.waiting:not(.open) { border-color: rgba(var(--lift), .06); }
+.card.waiting:not(.open)::before { opacity: .03; }
 #ahead .card.waiting:not(.open)::after { opacity: 0; }
 .from { color: var(--sun-ink); }
 .card.reached::before { opacity: .1; }
