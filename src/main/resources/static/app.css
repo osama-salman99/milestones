@@ -330,7 +330,7 @@ h2::before {
     color: var(--text);
     transition: border-color 200ms ease, background 200ms ease;
 }
-.input::placeholder { color: var(--soft); font-weight: 300; }
+.input::placeholder { color: var(--soft); font-weight: 400; }
 .input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
 
 /* ── a milestone ── */
@@ -360,7 +360,13 @@ h2::before {
 .grow:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
 .title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
-.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 500; }
+/* A figure on the card: a small picture and its value, kept together on one line. */
+.fig { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fig svg { flex: none; width: 13px; height: 13px; }
+.fig .soon { margin-left: 2px; color: var(--soft); }
+/* Words only a screen reader needs. */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Stepping stones, drawn as stones: lit once crossed. */
 .stones { display: inline-flex; gap: 4px; align-items: center; }
@@ -388,7 +394,7 @@ h2::before {
 .tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
 .tick.on { background: var(--gold); border-color: var(--gold); }
-.tick.on::after { border-color: #1B0F24; }
+.tick.on::after { border-color: #1A1408; }
 .tick.small::after { width: 7px; height: 4px; }
 
 /* Shaped like what they mark: a milestone is a marker post, a stepping stone a pebble. */
@@ -505,6 +511,7 @@ h2::before {
 .card.waiting:not(.open) .title { color: var(--wait-title); }
 .card.waiting:not(.open) .sub { color: var(--wait-sub); }
 .card.waiting:not(.open) .from { color: var(--wait-from); }
+.card.waiting:not(.open) .soon { color: var(--wait-sub); }
 .card.waiting:not(.open) > .row > .tick:not(:active) { border-color: var(--wait-edge); }
 @media (hover: hover) and (pointer: fine) { .card.waiting:not(.open) > .row > .tick:hover { border-color: var(--gold); } }
 .card.waiting:not(.open) .stone.on { background: var(--wait-edge); box-shadow: none; }
@@ -516,7 +523,7 @@ h2::before {
 .card.reached::before { opacity: .1; }
 .card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 
-.empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
+.empty { color: var(--soft); font-weight: 400; padding: 8px 2px; }
 
 a { color: var(--gold-ink); }
 

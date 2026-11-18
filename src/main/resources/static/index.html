@@ -349,16 +349,24 @@
     return 'in ' + Math.round(days / 30.44) + ' months';
   }
 
-  // "Starts 20 Oct" and "6 days to go" while the start date is still to come; null once it has arrived,
-  // because from then on the milestone is simply one to work on.
-  function startText(iso) {
+  // While the start date is still to come: a calendar with the date, then how far off it is ("in 6 days").
+  // Null once it has arrived, because from then on the milestone is simply one to work on.
+  function startFigure(iso) {
     var d = day(iso);
     if (d.days <= 0) { return null; }
-    return d.days === 1 ? ['Starts tomorrow'] : ['Starts ' + d.label, ahead(d.days).replace(/^in /, '') + ' to go'];
+    var f = el('span', 'fig from');
+    f.innerHTML = CALENDAR;
+    f.appendChild(el('span', 'vh', 'Starts '));
+    f.appendChild(document.createTextNode(d.label));
+    f.appendChild(el('span', 'soon', ahead(d.days)));
+    return f;
   }
 
+  // "19 Oct", with the year only when it isn't this one, as every other date on the page.
   function shortDate(iso) {
-    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    var date = new Date(iso), opts = { day: 'numeric', month: 'short' };
+    if (date.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
+    return date.toLocaleDateString('en-GB', opts);
   }
 
   function dateRow(m, key, name) {
@@ -408,7 +416,7 @@
 
   function card(m) {
     var reached = !!m.reachedAt;
-    var waiting = !reached && m.start ? startText(m.start) : null;
+    var waiting = !reached && m.start ? startFigure(m.start) : null;
     var c = el('article', 'card' + (open[m.id] ? ' open' : '') + (reached ? ' reached' : '') + (waiting ? ' waiting' : ''));
     c.dataset.id = m.id;
     if (!reached) { c.dataset.group = later(m) ? 'later' : 'now'; }
@@ -432,14 +440,19 @@
     if (reached) {
       sub.appendChild(el('span', null, 'Reached ' + shortDate(m.reachedAt)));
     }
-    if (waiting) { waiting.forEach(function (w, i) { sub.appendChild(el('span', i ? null : 'from', w)); }); }
+    if (waiting) { sub.appendChild(waiting); }
+    // The stones themselves, lit once crossed, and the count beside them: one figure, never split over two lines.
     if (m.steps.length) {
       var done = m.steps.filter(function (s) { return s.done; }).length;
+      var fig = el('span', 'fig');
+      fig.title = done + ' of ' + m.steps.length + ' stepping stones crossed';
       var stones = el('span', 'stones');
-      stones.title = done + ' of ' + m.steps.length + ' stepping stones crossed';
+      stones.setAttribute('aria-hidden', 'true');
       m.steps.forEach(function (s, i) { stones.appendChild(el('span', 'stone' + (i < done ? ' on' : ''))); });
-      sub.appendChild(stones);
-      sub.appendChild(el('span', null, done + ' of ' + m.steps.length + ' stepping stones'));
+      fig.appendChild(stones);
+      fig.appendChild(document.createTextNode(done + ' of ' + m.steps.length));
+      fig.appendChild(el('span', 'vh', ' stepping stones crossed'));
+      sub.appendChild(fig);
     }
     // A quiet reminder, not an alarm: a muted hourglass with how long nothing has moved.
     var quiet = !reached && !waiting && quietSince(m);
