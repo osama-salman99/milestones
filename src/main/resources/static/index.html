@@ -175,6 +175,12 @@
     return null;
   }
 
+  function markReached(id, reached) {
+    return sendAtOnce('PATCH', '/api/milestones/' + id, { reached: reached }, function () {
+      items.forEach(function (x) { if (x.id === id) { x.reachedAt = reached ? new Date().toISOString() : null; } });
+    });
+  }
+
   function markStep(id, done) {
     return sendAtOnce('PATCH', '/api/steps/' + id, { done: done }, function () {
       var s = stepById(id);
@@ -195,14 +201,23 @@
     var thing = where.list.splice(where.at, 1)[0];
     if (kind === 'milestone') { delete open[id]; }
     gone = { kind: kind, id: id, thing: thing, where: where, timer: setTimeout(flushDelete, 5000) };
-    $('toast-what').textContent = 'Deleted ' + title;
+    // The delete's own timer takes the strip away, as it sends the delete.
+    showToast('Deleted ' + title, undoDelete, false);
+    render();
+  }
+
+  // The strip above the add field: what just happened and an Undo, for five seconds.
+  var toastShown = 0, toastUndo = null, toastTimer = null;
+  function showToast(text, undo, hideItself) {
+    clearTimeout(toastTimer);
+    toastUndo = undo;
+    $('toast-what').textContent = text;
     ++toastShown;
     $('toast').classList.remove('closing');
     $('toast').hidden = false;
-    render();
+    if (hideItself) { toastTimer = setTimeout(function () { toastUndo = null; hideToast(); }, 5000); }
   }
-  // The strip after a delete fades away instead of vanishing.
-  var toastShown = 0;
+  // The strip fades away instead of vanishing.
   function hideToast() {
     var t = $('toast'), shown = ++toastShown;
     if (t.hidden || t.classList.contains('closing')) { return; }
@@ -228,6 +243,13 @@
     return list;
   }
   $('undo').addEventListener('click', function () {
+    var undo = toastUndo;
+    toastUndo = null;
+    clearTimeout(toastTimer);
+    hideToast();
+    if (undo) { undo(); }
+  });
+  function undoDelete() {
     if (!gone) { return; }
     var g = gone;
     gone = null;
@@ -242,7 +264,7 @@
     }
     list.splice(Math.min(g.where.at, list.length), 0, g.thing);
     render();
-  });
+  }
   window.addEventListener('pagehide', flushDelete);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { flushDelete(); } });
 
@@ -423,9 +445,12 @@
     var row = el('div', 'row');
 
     row.appendChild(button('tick' + (reached ? ' on' : ''), '', reached ? 'Not reached yet' : 'Mark reached', function () {
-      sendAtOnce('PATCH', '/api/milestones/' + m.id, { reached: !reached }, function () {
-        items.forEach(function (x) { if (x.id === m.id) { x.reachedAt = reached ? null : new Date().toISOString(); } });
-      });
+      // Reached, the card rises out of sight into the record above: the strip says so and offers Undo.
+      if (!reached) {
+        flushDelete();
+        showToast('Reached ' + m.title, function () { markReached(m.id, false); }, true);
+      }
+      markReached(m.id, !reached);
     }));
 
     var grow = el('div', 'grow');
