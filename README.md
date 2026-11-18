@@ -30,8 +30,8 @@ Who may do what: the owner everything; anyone else only what osmosis-auth gives 
   later that same day, never on a later day. No notification for a reached milestone, or for a start date set
   to today or earlier: you just typed it.
 
-A brand-new database starts with the list it was created with (2026-10-13). That happens once:
-emptying the list later does not bring it back.
+A brand-new database starts with an empty list; the page then points down to the add field. The
+sample list the tests use lives in the tests only (`SampleList`).
 
 ## Running
 
