@@ -357,6 +357,9 @@ h2::before {
 }
 .card.settling { z-index: 2; }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
+/* The opener reaches to the card's top and bottom padding, so a milestone with only a title still opens
+   with a full 44pt tap (its title alone is 23pt tall). */
+.grow { padding: 14px 0; margin: -14px 0; }
 .grow:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
 .title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
