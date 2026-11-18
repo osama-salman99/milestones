@@ -514,7 +514,12 @@
 
     // On a milestone that is on now, its next stepping stone sits on the card, ready to cross in one
     // tap; tapping its name opens the card. Opened, the full list below takes over.
-    var next = !reached && !waiting && !open[m.id] && m.steps.filter(function (s) { return !s.done; })[0];
+    var onNow = !reached && !waiting && !open[m.id];
+    var next = onNow && m.steps.filter(function (s) { return !s.done; })[0];
+    if (onNow && !next && m.steps.length) {
+      // Every stone crossed: the next step is unknown, so the card offers an empty line to write it on.
+      c.appendChild(nextLine(m));
+    }
     if (next) {
       var line = el('div', 'next');
       line.appendChild(button('tick small', '', 'Mark "' + next.title + '" done', function () {
@@ -528,6 +533,34 @@
 
     if (open[m.id]) { c.appendChild(detail(m, reached)); }
     return c;
+  }
+
+  // An empty line on the card for the next stepping stone: a faint pebble and room to type. Return (or
+  // leaving the line) adds it, and it then shows as the next stone, ready to cross.
+  function nextLine(m) {
+    var form = el('form', 'next addstep');
+    form.autocomplete = 'off';
+    form.appendChild(el('span', 'tick small'));
+    var input = el('input', 'name');
+    input.maxLength = 200;
+    input.placeholder = 'Next stepping stone';
+    input.enterKeyHint = 'done';
+    input.setAttribute('aria-label', 'Next stepping stone for ' + m.title);
+    input.dataset.addnext = m.id;
+    form.appendChild(input);
+    function add() {
+      var title = input.value.trim();
+      if (!title) { return; }
+      input.value = '';   // so leaving the line as it is redrawn cannot add it twice
+      send('POST', '/api/milestones/' + m.id + '/steps', { title: title }, false, function () {
+        var line = document.querySelector('[data-addnext="' + m.id + '"]');
+        if (line && !line.value) { line.value = title; }
+      });
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); add(); input.blur(); });
+    input.addEventListener('blur', add);
+    form.addEventListener('click', function (e) { e.stopPropagation(); input.focus(); });
+    return form;
   }
 
   function detail(m, reached) {
