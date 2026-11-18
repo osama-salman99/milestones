@@ -14,6 +14,9 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+    properties:
+      # Every answer is the whole list: load all the milestones' stepping stones in one query instead of one each.
+      hibernate.default_batch_fetch_size: 100
 
 server:
   port: 8270
