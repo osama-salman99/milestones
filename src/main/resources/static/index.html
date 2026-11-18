@@ -548,7 +548,11 @@
       var title = stepInput.value.trim();
       if (!title) { return; }
       stepInput.value = '';   // so leaving the line as it is redrawn cannot add it twice
-      send('POST', '/api/milestones/' + m.id + '/steps', { title: title }).then(function () {
+      // If it doesn't save, the words go back on the line, so nothing typed is lost.
+      send('POST', '/api/milestones/' + m.id + '/steps', { title: title }, false, function () {
+        var line = document.querySelector('[data-addstep="' + m.id + '"]');
+        if (line && !line.value) { line.value = title; }
+      }).then(function () {
         // Keep typing: the next one goes on the new empty line.
         var again = keepTyping && document.querySelector('[data-addstep="' + m.id + '"]');
         if (again) { again.focus(); }
