@@ -151,7 +151,11 @@ h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035e
 }
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.btn.quiet { background: none; border-color: transparent; color: var(--soft); }
+/* The way back to Ahead: an outlined button that grows an arrow pointing to Ahead while it is off screen. */
+.btn.way { display: inline-flex; align-items: center; color: var(--soft); }
+.btn.way .dir { flex: none; width: 0; margin-right: 0; opacity: 0; transition: width 200ms ease, margin 200ms ease, opacity 200ms ease, transform 200ms ease; }
+.btn.way.up .dir, .btn.way.down .dir { width: 12px; margin-right: 5px; opacity: 1; }
+.btn.way.up .dir { transform: rotate(180deg); }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */
 h2 {

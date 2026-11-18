@@ -67,7 +67,7 @@
   <header class="bar" id="topbar">
     <div class="barline">
       <h1>Milestones</h1>
-      <button class="btn quiet" id="aheadbtn" type="button">Ahead</button>
+      <button class="btn small way" id="aheadbtn" type="button"><svg class="dir" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Ahead</button>
     </div>
     <div id="problem" class="notice" hidden></div>
     <div id="pushask" class="notice calm ask" hidden><span id="pushsay">…</span><span class="askbtns"><button class="btn small" id="pushon" type="button">Turn on</button><button class="btn small" id="pushlater" type="button">Not now</button></span></div>
@@ -311,6 +311,25 @@
     placed = true;
     $('page').scrollTo({ top: aheadTop(), behavior: 'instant' });
   }
+
+  // Scrolled away from Ahead, its button points the way back: down from the reached record above, up from far
+  // down the list. While Ahead is on screen it shows no arrow.
+  var way = '';
+  function pointToAhead() {
+    var mark = aheadMark(), btn = $('aheadbtn');
+    if (!mark) { return; }
+    var r = mark.getBoundingClientRect();
+    var next = r.bottom < $('topbar').getBoundingClientRect().bottom ? 'up' : r.top > $('dock').getBoundingClientRect().top ? 'down' : '';
+    if (next === way) { return; }
+    btn.classList.toggle('up', next === 'up');
+    btn.classList.toggle('down', next === 'down');
+    btn.setAttribute('aria-label', next ? 'Back to Ahead, ' + (next === 'up' ? 'above' : 'below') : 'Ahead');
+    way = next;
+  }
+  var pointing = 0;
+  $('page').addEventListener('scroll', function () {
+    if (!pointing) { pointing = requestAnimationFrame(function () { pointing = 0; pointToAhead(); }); }
+  }, { passive: true });
 
   $('aheadbtn').addEventListener('click', function () {
     $('page').scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
