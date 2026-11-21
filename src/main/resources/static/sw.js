@@ -24,7 +24,9 @@ self.addEventListener('notificationclick', function (event) {
     for (var i = 0; i < open.length; i++) {
       if ('focus' in open[i]) {
         var c = open[i];
-        return c.focus().then(function () { return c.navigate ? c.navigate(url) : null; }).catch(function () {});
+        // Already showing the list: just bring it forward (coming back refreshes it), rather than reloading it.
+        var there = c.url.split('#')[0] === url.split('#')[0];
+        return c.focus().then(function () { return !there && c.navigate ? c.navigate(url) : null; }).catch(function () {});
       }
     }
     return self.clients.openWindow(url);
