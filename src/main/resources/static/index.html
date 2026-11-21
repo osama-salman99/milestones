@@ -187,11 +187,11 @@
 
   // A tick shows at once, without waiting for the server; if the save fails, the list goes back to how
   // it was and the problem strip says why.
-  function sendAtOnce(method, path, body, change) {
+  function sendAtOnce(method, path, body, change, failed) {
     var before = JSON.parse(JSON.stringify(items));
     change();
     render();
-    return send(method, path, body, false, function () { items = before; render(); });
+    return send(method, path, body, false, function () { items = before; render(); if (failed) { failed(); } });
   }
 
   function stepById(id) {
@@ -201,10 +201,12 @@
     return null;
   }
 
+  // A reach that did not save also takes its "Reached …" strip away: there is nothing to undo.
   function markReached(id, reached) {
+    var shown = toastShown;
     return sendAtOnce('PATCH', '/api/milestones/' + id, { reached: reached }, function () {
       items.forEach(function (x) { if (x.id === id) { x.reachedAt = reached ? new Date().toISOString() : null; } });
-    });
+    }, function () { if (toastShown === shown) { hideToast(); } });
   }
 
   function markStep(id, done) {
