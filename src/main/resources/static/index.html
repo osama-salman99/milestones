@@ -370,6 +370,16 @@
     if (!pointing) { pointing = requestAnimationFrame(function () { pointing = 0; pointToAhead(); }); }
   }, { passive: true });
 
+  // A notice coming or going in the bar changes its height; the page moves by the same amount, so the list
+  // stays where it is on screen instead of jumping down or up under the reader's finger.
+  function inBar(change) {
+    // From the scroll before the change: a shrinking page has already pulled its scroll back by itself.
+    var page = $('page'), bar = $('topbar'), before = bar.getBoundingClientRect().bottom, top = page.scrollTop;
+    change();
+    var by = bar.getBoundingClientRect().bottom - before;
+    if (by) { page.scrollTop = top + by; }
+  }
+
   // A card just added or opened is scrolled into the free space between the bar and the add field, so the new
   // card, or the opened card's stones and buttons, are seen rather than left under the field or below the screen.
   // Its top never goes under the bar. Measured where the card will rest, not where its glide has it right now.
@@ -394,12 +404,17 @@
   // through the sign-in and comes back here).
   function problem(err) {
     var el = $('problem'), text = err && (err.message || String(err));
-    el.hidden = !text;
-    el.textContent = text || '';
-    el.classList.toggle('ask', !!(err && err.signIn));
-    if (err && err.signIn) {
-      el.appendChild(button('btn small', 'Sign in', null, function () { location.reload(); }));
-    }
+    if (!text && el.hidden) { return; }
+    var was = el.hidden ? '' : el.textContent;
+    inBar(function () {
+      el.hidden = !text;
+      el.textContent = text || '';
+      el.classList.toggle('ask', !!(err && err.signIn));
+      if (err && err.signIn) {
+        el.appendChild(button('btn small', 'Sign in', null, function () { location.reload(); }));
+      }
+    });
+    if (text && el.textContent !== was) { fadeIn(el); }
     $('field').classList.toggle('fail', !!text);
     // If the milestones can't be loaded, the faint cards give way to the notice.
     if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
@@ -1108,16 +1123,20 @@
     $('pushsay').textContent = denied
       ? 'Notifications are off for Milestones. Turn them on in Settings › Notifications › Milestones.'
       : 'Get a quiet notification on the day a milestone starts.';
-    $('pushon').hidden = denied;
-    box.hidden = false;
+    var showing = !box.hidden;
+    inBar(function () {
+      $('pushon').hidden = denied;
+      box.hidden = false;
+    });
+    if (!showing) { fadeIn(box); }
     $('pushlater').onclick = function () {
-      box.hidden = true;
+      inBar(function () { box.hidden = true; });
       try { localStorage.setItem('push-later', String(Date.now())); } catch (e) {}
     };
     $('pushon').onclick = function () {
       // Straight from the tap, or iOS refuses to ask.
       Notification.requestPermission().then(function (p) {
-        if (p === 'granted') { box.hidden = true; subscribe(reg); } else { askForPush(reg, p === 'denied'); }
+        if (p === 'granted') { inBar(function () { box.hidden = true; }); subscribe(reg); } else { askForPush(reg, p === 'denied'); }
       });
     };
   }
