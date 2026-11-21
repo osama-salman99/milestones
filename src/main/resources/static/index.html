@@ -368,6 +368,22 @@
     if (!pointing) { pointing = requestAnimationFrame(function () { pointing = 0; pointToAhead(); }); }
   }, { passive: true });
 
+  // A card just added or opened is scrolled into the free space between the bar and the add field, so the new
+  // card, or the opened card's stones and buttons, are seen rather than left under the field or below the screen.
+  // Its top never goes under the bar. Measured where the card will rest, not where its glide has it right now.
+  function bringIntoView(c) {
+    if (!c) { return; }
+    var page = $('page'), r = c.getBoundingClientRect();
+    var moving = new DOMMatrixReadOnly(getComputedStyle(c).transform === 'none' ? undefined : getComputedStyle(c).transform).m42;
+    var top = r.top - moving, bottom = r.bottom - moving;
+    var high = $('topbar').getBoundingClientRect().bottom + 8, low = $('dock').getBoundingClientRect().top - 8;
+    var by = 0;
+    if (bottom > low) { by = Math.min(bottom - low, top - high); }
+    else if (top < high) { by = top - high; }
+    if (Math.abs(by) < 1) { return; }
+    page.scrollTo({ top: page.scrollTop + by, behavior: still.matches ? 'instant' : 'smooth' });
+  }
+
   $('aheadbtn').addEventListener('click', function () {
     $('page').scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
   });
@@ -555,6 +571,7 @@
       if (renaming === 'm' + m.id) { return; }
       open[m.id] = !open[m.id];
       render();
+      if (open[m.id]) { bringIntoView(document.querySelector('.card[data-id="' + m.id + '"]')); }
       // Keep the keyboard on the card that was just opened or closed.
       var again = document.querySelector('.card[data-id="' + m.id + '"] .grow');
       if (again && document.activeElement === document.body) { again.focus({ preventScroll: true }); }
@@ -1029,9 +1046,13 @@
     var title = input.value.trim();
     if (!title) { return; }
     input.focus();
+    var had = {};
+    items.forEach(function (m) { had[m.id] = true; });
     send('POST', '/api/milestones', { title: title }).then(function () {
       if (!$('problem').hidden) { return; }
       input.value = '';
+      var added = items.filter(function (m) { return !had[m.id]; })[0];
+      if (added) { bringIntoView(document.querySelector('.card[data-id="' + added.id + '"]')); }
     });
   });
 
