@@ -1,4 +1,9 @@
 spring:
+  web:
+    error:
+      # Lets the page show why a change was refused ("A title is needed."). Spring Boot 4 reads it here;
+      # the old server.error.include-message is ignored.
+      include-message: always
   application:
     name: milestones
   datasource:
@@ -23,9 +28,6 @@ server:
   address: 127.0.0.1
   # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
-  error:
-    # Lets the page show why a change was refused ("A title is needed.").
-    include-message: always
 
 management:
   server:
