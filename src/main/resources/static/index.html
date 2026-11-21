@@ -205,8 +205,9 @@
     if (!where) { return; }
     csrfToken().catch(function () {});
     var thing = where.list.splice(where.at, 1)[0];
+    var wasOpen = kind === 'milestone' && !!open[id];
     if (kind === 'milestone') { delete open[id]; }
-    gone = { kind: kind, id: id, thing: thing, where: where, timer: setTimeout(flushDelete, 5000) };
+    gone = { kind: kind, id: id, thing: thing, where: where, wasOpen: wasOpen, timer: setTimeout(flushDelete, 5000) };
     // The delete's own timer takes the strip away, as it sends the delete.
     showToast('Deleted ' + title, undoDelete, false);
     render();
@@ -224,9 +225,12 @@
     if (hideItself) { toastTimer = setTimeout(function () { toastUndo = null; hideToast(); }, 5000); }
   }
   // The strip fades away instead of vanishing.
+  // A second call while it is already fading changes nothing (Undo after a delete calls it twice; counting that
+  // one too left the strip on screen for good).
   function hideToast() {
-    var t = $('toast'), shown = ++toastShown;
+    var t = $('toast');
     if (t.hidden || t.classList.contains('closing')) { return; }
+    var shown = ++toastShown;
     t.classList.add('closing');
     var a = t.getAnimations().filter(function (x) { return /^toast-(out|fade)$/.test(x.animationName); })[0];
     function end() { if (shown === toastShown) { t.hidden = true; } t.classList.remove('closing'); }
@@ -269,6 +273,8 @@
       list = m.steps;
     }
     list.splice(Math.min(g.where.at, list.length), 0, g.thing);
+    // A milestone deleted from its opened card comes back opened, as it was.
+    if (g.wasOpen) { open[g.id] = true; }
     render();
   }
   window.addEventListener('pagehide', flushDelete);
