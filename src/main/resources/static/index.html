@@ -377,7 +377,8 @@
     var page = $('page'), bar = $('topbar'), before = bar.getBoundingClientRect().bottom, top = page.scrollTop;
     change();
     var by = bar.getBoundingClientRect().bottom - before;
-    if (by) { page.scrollTop = top + by; }
+    // Before the list is placed there is nothing to hold still: the opening places it under the bar as it is.
+    if (by && placed) { page.scrollTop = top + by; }
   }
 
   // A card just added or opened is scrolled into the free space between the bar and the add field, so the new
@@ -1103,11 +1104,13 @@
 
   function setUpPush() {
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
-    navigator.serviceWorker.register('/sw.js').then(function (reg) {
-      if (Notification.permission === 'granted') { subscribe(reg); return; }
-      if (askedLater()) { return; }
-      askForPush(reg, Notification.permission === 'denied');
-    }).catch(function () {});
+    var reg = navigator.serviceWorker.register('/sw.js');
+    reg.catch(function () {});
+    if (Notification.permission === 'granted') { reg.then(subscribe).catch(function () {}); return; }
+    // The ask is decided at once, before the list arrives, so the list opens under it instead of being pushed
+    // down by it a moment later.
+    if (askedLater()) { return; }
+    askForPush(reg, Notification.permission === 'denied');
   }
 
   // "Not now" is remembered for 30 days, so the ask doesn't come back on every open.
@@ -1136,7 +1139,7 @@
     $('pushon').onclick = function () {
       // Straight from the tap, or iOS refuses to ask.
       Notification.requestPermission().then(function (p) {
-        if (p === 'granted') { inBar(function () { box.hidden = true; }); subscribe(reg); } else { askForPush(reg, p === 'denied'); }
+        if (p === 'granted') { inBar(function () { box.hidden = true; }); reg.then(subscribe).catch(function () {}); } else { askForPush(reg, p === 'denied'); }
       });
     };
   }
