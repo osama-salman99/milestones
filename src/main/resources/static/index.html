@@ -132,8 +132,8 @@
 
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
-    return fetch('/api/csrf', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+    return fetch('/api/csrf', { credentials: 'same-origin', redirect: 'manual' }).catch(offline)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(why(r, 'save')); })
       .then(function (token) { csrf = token; return token; });
   }
 
@@ -144,16 +144,36 @@
       var headers = { 'Content-Type': 'application/json' };
       headers[token.headerName] = token.token;
       return fetch(path, { method: method, credentials: 'same-origin', headers: headers,
-        body: body === undefined ? undefined : JSON.stringify(body) });
+        body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' }).catch(offline);
     }).then(function (r) {
       if (r.status === 403 && !retry) { return request(method, path, body, true); }
       if (!r.ok) {
-        return r.json().catch(function () { return {}; }).then(function (e) {
-          throw new Error(e.message || 'That did not save (' + r.status + ').');
-        });
+        return r.json().catch(function () { return {}; }).then(function (e) { throw why(r, 'save', e); });
       }
       return r.json();
     });
+  }
+
+  // What went wrong, in words: no connection, signed out, a sign-in that may only look, the server away, or
+  // the server's own reason ("A title is needed."). Never the browser's "Load failed".
+  function offline() {
+    var e = new Error('No connection. Nothing changed; try again once you are online.');
+    e.offline = true;
+    throw e;
+  }
+  function why(r, doing, body) {
+    var e;
+    if (r.type === 'opaqueredirect' || r.status === 401) {
+      e = new Error('Signed out.');
+      e.signIn = true;
+    } else if (r.status === 403 && body && body.error === 'forbidden') {
+      e = new Error('This sign-in can look at the list but not change it.');
+    } else if (r.status >= 500) {
+      e = new Error('Milestones is not answering right now. ' + (doing === 'load' ? 'It tries again when you come back.' : 'Nothing changed; try again in a minute.'));
+    } else {
+      e = new Error((body && body.message) || (doing === 'load' ? 'Could not load the list (' + r.status + ').' : 'That did not save (' + r.status + ').'));
+    }
+    return e;
   }
 
   // Every change answers with the whole list; the page redraws from it.
@@ -162,7 +182,7 @@
       problem(null);
       items = withoutGone(data.milestones);
       render();
-    }).catch(function (e) { problem(e.message); if (undo) { undo(); } });
+    }).catch(function (e) { problem(e); if (undo) { undo(); } });
   }
 
   // A tick shows at once, without waiting for the server; if the save fails, the list goes back to how
@@ -282,8 +302,9 @@
 
   var lastAnswer = null;   // the server's last answer, as text
   function load() {
-    return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the list (' + r.status + ').')); })
+    return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+      .catch(function () { var e = new Error('No connection. The list loads once you are back online.'); e.offline = true; throw e; })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(why(r, 'load')); })
       .then(function (data) {
         problem(null);
         // Coming back to the app reloads the list; an unchanged answer keeps the page as drawn, so nothing flickers.
@@ -294,8 +315,10 @@
         render();
         openAtAhead();
       })
-      .catch(function (e) { problem(e.message); });
+      .catch(function (e) { problem(e); });
   }
+  // Back online after a failure: catch up at once instead of waiting for the next open.
+  window.addEventListener('online', function () { if (!$('problem').hidden) { load(); } });
 
   // The page opens at "Ahead", just under the bar, with a strip of the faded reached milestones above
   // it so the record is visibly there to scroll back into, the way Orders opens at today. When little
@@ -347,10 +370,16 @@
     $('page').scrollTo({ top: aheadTop(), behavior: still.matches ? 'instant' : 'smooth' });
   });
 
-  function problem(text) {
-    var el = $('problem');
+  // The strip under the name saying what went wrong; signed out, it carries the way back in (the page reloads
+  // through the sign-in and comes back here).
+  function problem(err) {
+    var el = $('problem'), text = err && (err.message || String(err));
     el.hidden = !text;
     el.textContent = text || '';
+    el.classList.toggle('ask', !!(err && err.signIn));
+    if (err && err.signIn) {
+      el.appendChild(button('btn small', 'Sign in', null, function () { location.reload(); }));
+    }
     $('field').classList.toggle('fail', !!text);
     // If the milestones can't be loaded, the faint cards give way to the notice.
     if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
