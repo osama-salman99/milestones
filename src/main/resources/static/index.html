@@ -255,8 +255,10 @@
     var shown = ++toastShown;
     t.classList.add('closing');
     var a = t.getAnimations().filter(function (x) { return /^toast-(out|fade)$/.test(x.animationName); })[0];
-    function end() { if (shown === toastShown) { t.hidden = true; } t.classList.remove('closing'); }
-    if (a) { a.finished.then(end, end); } else { end(); }
+    var done = false;
+    function end() { if (done) { return; } done = true; if (shown === toastShown) { t.hidden = true; } t.classList.remove('closing'); }
+    // A fade that never reports its end (a busy or hidden page) still lets the strip go.
+    if (a) { a.finished.then(end, end); setTimeout(end, 400); } else { end(); }
   }
   function flushDelete() {
     if (!gone) { return; }
