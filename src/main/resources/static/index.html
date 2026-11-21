@@ -137,22 +137,28 @@
       .then(function (token) { csrf = token; return token; });
   }
 
-  // Every change answers with the whole list; the page redraws from it.
-  function send(method, path, body, retry, undo) {
+  // One change, answered with the whole list. A refused form token (the server was restarted or replaced
+  // since the page opened) is fetched again and the change sent once more; the answer is that second try's.
+  function request(method, path, body, retry) {
     return csrfToken(retry).then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       headers[token.headerName] = token.token;
       return fetch(path, { method: method, credentials: 'same-origin', headers: headers,
         body: body === undefined ? undefined : JSON.stringify(body) });
     }).then(function (r) {
-      if (r.status === 403 && !retry) { return send(method, path, body, true, undo); }
+      if (r.status === 403 && !retry) { return request(method, path, body, true); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
         });
       }
       return r.json();
-    }).then(function (data) {
+    });
+  }
+
+  // Every change answers with the whole list; the page redraws from it.
+  function send(method, path, body, retry, undo) {
+    return request(method, path, body, retry).then(function (data) {
       problem(null);
       items = withoutGone(data.milestones);
       render();
