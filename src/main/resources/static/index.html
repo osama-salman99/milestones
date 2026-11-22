@@ -327,13 +327,6 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { flushDelete(); } });
 
   var lastAnswer = null;   // the server's last answer, as text
-  // The shared opening starts watching the placeholder cards once the page has been read, and opens two frames
-  // after they go. An answer drawn before that moment takes them away unseen, and the opening then waits for the
-  // page to go quiet instead, 120 ms longer. So an early answer is drawn the moment the page has been read.
-  function pageRead(x) {
-    if (document.readyState !== 'loading') { return Promise.resolve(x); }
-    return new Promise(function (go) { document.addEventListener('DOMContentLoaded', function () { go(x); }, { once: true }); });
-  }
   function load() {
     // The first time, the answer asked for at the top of the page; if that one failed, the list is asked for afresh.
     var boot = window.__boot;
@@ -343,7 +336,6 @@
     return (boot ? boot.catch(ask) : ask())
       .catch(function () { var e = new Error('No connection. The list loads once you are back online.'); e.offline = true; throw e; })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(why(r, 'load')); })
-      .then(pageRead, function (e) { return pageRead().then(function () { throw e; }); })
       .then(function (data) {
         problem(null);
         // A change made while the list was on its way answers with a newer list; that one is drawn instead.
