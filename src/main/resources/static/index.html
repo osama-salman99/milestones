@@ -150,6 +150,8 @@
         body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' }).catch(offline);
     }).then(function (r) {
       if (r.status === 403 && !retry) { return request(method, path, body, true); }
+      // Signed out: the copy of the list kept on the phone goes too.
+      if (window.osmosisSnap && (r.type === 'opaqueredirect' || r.status === 401)) { window.osmosisSnap.forget(); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) { throw why(r, 'save', e); });
       }
@@ -194,6 +196,7 @@
       if (mine !== writes) { load(); return; }
       // Remembered as what the page shows, so coming back after another device changed it back still redraws.
       lastAnswer = JSON.stringify(data);
+      keep(lastAnswer);
       items = withoutGone(data.milestones);
       render();
     }, function (e) {
@@ -327,26 +330,62 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { flushDelete(); } });
 
   var lastAnswer = null;   // the server's last answer, as text
+
+  // Opened again as the home-screen app, the list as it was last time is drawn straight away from the phone's own
+  // copy, and the opening starts at once instead of waiting a round trip for the same list. The answer then
+  // arriving changes nothing when it is the same; when it differs it is drawn once the opening has finished, the
+  // way coming back draws a change. Milestones are the owner's own slow-moving list, so a copy up to a week old is
+  // fine to show for the moment the answer takes; every date figure on it is worked out from today's date.
+  var KEPT = 'milestones', KEPT_FOR = 7 * 86400000;
+  var keptDrawn = false;
+  function keep(text) {
+    if (window.osmosisSnap) { window.osmosisSnap.keep(KEPT, text); }
+  }
+  function drawKept() {
+    var text = window.osmosisSnap && window.osmosisSnap.get(KEPT, KEPT_FOR), data = null;
+    try { data = text && JSON.parse(text); } catch (e) { data = null; }
+    if (!data || !Array.isArray(data.milestones)) { return; }
+    lastAnswer = JSON.stringify(data);
+    items = data.milestones;
+    render();
+    openAtAhead();
+    keptDrawn = true;
+    window.osmosisSnap.drawn();
+  }
+
   function load() {
     // The first time, the answer asked for at the top of the page; if that one failed, the list is asked for afresh.
     var boot = window.__boot;
     window.__boot = null;
+    if (boot) { drawKept(); }
     function ask() { return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }); }
     var at = writes;
     return (boot ? boot.catch(ask) : ask())
       .catch(function () { var e = new Error('No connection. The list loads once you are back online.'); e.offline = true; throw e; })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(why(r, 'load')); })
-      .then(function (data) {
+      .then(function (r) {
+        if (r.ok) { return r.text(); }
+        // Signed out (or no longer allowed in): nothing of the list stays on the phone.
+        if (window.osmosisSnap && (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403)) { window.osmosisSnap.forget(); }
+        return Promise.reject(why(r, 'load'));
+      })
+      .then(function (raw) {
+        var data = JSON.parse(raw);
         problem(null);
         // A change made while the list was on its way answers with a newer list; that one is drawn instead.
         if (pending || writes !== at) { return; }
+        keep(raw);
         // Coming back to the app reloads the list; an unchanged answer keeps the page as drawn, so nothing flickers.
         var text = JSON.stringify(data);
         if (text === lastAnswer && !gone) { return; }
-        lastAnswer = text;
-        items = withoutGone(data.milestones);
-        render();
-        openAtAhead();
+        // Over the kept list, the change waits until the parts have settled, so no card is swapped while it moves.
+        var wait = keptDrawn && window.osmosisStartDone ? window.osmosisStartDone : null;
+        return Promise.resolve(wait).then(function () {
+          if (pending || writes !== at) { return; }
+          lastAnswer = text;
+          items = withoutGone(data.milestones);
+          render();
+          openAtAhead();
+        });
       })
       .catch(function (e) { problem(e); });
   }
