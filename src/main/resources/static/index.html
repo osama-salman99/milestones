@@ -840,7 +840,9 @@
 
   function later(m) { return !!m.start && day(m.start).days > 0; }
 
+  var renderedDay = null;   // the day the figures on screen were worked out for
   function render() {
+    renderedDay = new Date().toDateString();
     // Milestones that start later sit below the rest; within each group the order is yours.
     var open = items.filter(function (m) { return !m.reachedAt; });
     var now = open.filter(function (m) { return !later(m); });
@@ -1158,6 +1160,9 @@
     if (document.visibilityState !== 'visible' || drag) { return; }
     var active = document.activeElement;
     if (active && active.closest && active.closest('.list')) { return; }
+    // Left open overnight, the list comes back with today's figures ("in 2 days", what is on now) at once, even
+    // when nothing changed on the server.
+    if (renderedDay && renderedDay !== new Date().toDateString()) { render(); }
     load();
   });
 
