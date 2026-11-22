@@ -7,6 +7,9 @@
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
 <style>html{background:#121110}@media (prefers-color-scheme: light){html{background:#F4F2EE}}</style>
+<!-- The list is asked for before anything else loads, so it is on its way while the styles and scripts arrive; the page's
+     own start-up code takes this answer instead of asking again (with exactly the same options). -->
+<script>try { window.__boot = fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
 <script src="https://example.test/osmosis-start.js?2"></script>
 <script>
@@ -306,7 +309,11 @@
 
   var lastAnswer = null;   // the server's last answer, as text
   function load() {
-    return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+    // The first time, the answer asked for at the top of the page; if that one failed, the list is asked for afresh.
+    var boot = window.__boot;
+    window.__boot = null;
+    function ask() { return fetch('/api/milestones', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }); }
+    return (boot ? boot.catch(ask) : ask())
       .catch(function () { var e = new Error('No connection. The list loads once you are back online.'); e.offline = true; throw e; })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(why(r, 'load')); })
       .then(function (data) {
