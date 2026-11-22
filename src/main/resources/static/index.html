@@ -192,6 +192,8 @@
       problem(null);
       if (pending) { return; }
       if (mine !== writes) { load(); return; }
+      // Remembered as what the page shows, so coming back after another device changed it back still redraws.
+      lastAnswer = JSON.stringify(data);
       items = withoutGone(data.milestones);
       render();
     }, function (e) {
@@ -209,7 +211,7 @@
     change();
     render();
     return send(method, path, body, false, function (crossed) {
-      if (crossed) { if (!pending) { load(); } } else { items = before; render(); }
+      if (crossed) { if (!pending) { load(); } } else { items = before; lastAnswer = null; render(); }
       if (failed) { failed(); }
     });
   }
