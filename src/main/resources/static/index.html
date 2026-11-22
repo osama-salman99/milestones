@@ -1172,7 +1172,9 @@
 
   function setUpPush() {
     if (!standalone() || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { return; }
-    var reg = navigator.serviceWorker.register('/sw.js');
+    // The worker and the phone's sign-up are not needed to show the list, so they wait until the opening is over
+    // instead of sharing the connection with the list while it opens.
+    var reg = Promise.resolve(window.osmosisStartDone).then(function () { return navigator.serviceWorker.register('/sw.js'); });
     reg.catch(function () {});
     if (Notification.permission === 'granted') { reg.then(subscribe).catch(function () {}); return; }
     // The ask is decided at once, before the list arrives, so the list opens under it instead of being pushed
