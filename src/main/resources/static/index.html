@@ -77,7 +77,11 @@
   </header>
 
   <main id="page">
-    <div class="list" id="reached"><div class="ghost" aria-hidden="true"><i style="display:block;height:62px"></i></div></div>
+    <!-- On a phone the reached milestones sit above Ahead; on a tablet or computer they get a column of their own. -->
+    <div class="past">
+      <h2 class="pasthead">Reached</h2>
+      <div class="list" id="reached"><div class="ghost" aria-hidden="true"><i style="display:block;height:62px"></i></div></div>
+    </div>
 
     <section>
       <h2>Ahead</h2>
@@ -417,6 +421,15 @@
     if (placed) { return; }
     placed = true;
     $('page').scrollTo({ top: aheadTop(), behavior: 'instant' });
+  }
+
+  // Turning the screen across the tablet width swaps the reached record between above Ahead and its own
+  // column, so the room under Ahead and the place in the list are worked out again for the new layout.
+  var wide = matchMedia('(min-width: 720px)');
+  if (wide.addEventListener) {
+    wide.addEventListener('change', function () {
+      if (placed) { $('page').scrollTo({ top: aheadTop(), behavior: 'instant' }); }
+    });
   }
 
   // Scrolled away from Ahead, its button points the way back: down from the reached record above, up from far
@@ -903,7 +916,7 @@
     var at = {};
     tracked().forEach(function (k) {
       var r = k[1].getBoundingClientRect();
-      at[k[0]] = { top: r.top, h: r.height };
+      at[k[0]] = { top: r.top, left: r.left, h: r.height };
     });
     document.querySelectorAll('.step[data-sid]').forEach(function (s) { at['s' + s.dataset.sid] = { top: inCard(s) }; });
     document.querySelectorAll('.card[data-id]').forEach(function (c) {
@@ -946,12 +959,14 @@
       }
       if (still.matches) { return; }
       var by = was.top - r.top;
+      // On a wide screen a milestone reached (or reopened) crosses into the other column, so it glides sideways too.
+      var bx = Math.abs(was.left - r.left) < 1 ? 0 : was.left - r.left;
       var isDropped = dropped && dropped.id === c.dataset.id;
       var grew = c.dataset.id && r.height > was.h + 1 ? r.height - was.h : 0;
-      if (Math.abs(by) < 1 && !isDropped && !grew) { return; }
+      if (Math.abs(by) < 1 && !bx && !isDropped && !grew) { return; }
       // Far jumps would streak across the screen; those only fade in.
       if (Math.abs(by) > window.innerHeight) { fadeIn(c, 300); return; }
-      var from = { transform: 'translateY(' + by + 'px)' };
+      var from = { transform: bx ? 'translate(' + bx + 'px, ' + by + 'px)' : 'translateY(' + by + 'px)' };
       var to = { transform: 'none' };
       if (grew) {
         var round = getComputedStyle(c).borderRadius;

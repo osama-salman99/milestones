@@ -579,3 +579,52 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* ── Tablet and computer ── From 720px wide what is ahead and what is reached sit side by side: Ahead on
+   the left, where the add field is, and the reached ones in a column of their own on the right, the latest
+   at the top. From 1120px Ahead takes two thirds of a wider page. A phone, under 720px, is unchanged:
+   the reached ones sit above Ahead with no heading. */
+.past { display: contents; }
+.pasthead { display: none; }
+@media (min-width: 720px) {
+    .wrap { max-width: 1100px; }
+    .bar .notice { max-width: 640px; }
+    #page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; align-content: start; }
+    #page > section { grid-column: 1; grid-row: 1; }
+    .past { display: block; grid-column: 2; grid-row: 1; }
+    .past:has(> #reached:empty) { display: none; }
+    .pasthead { display: flex; }
+    #reached:not(:empty) { display: flex; flex-direction: column-reverse; gap: 10px; margin: 0; }
+    body > .dock {
+        padding-left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1100px) / 2 + 16px));
+        padding-right: max(calc(16px + env(safe-area-inset-right)), calc((100% - 1100px) / 2 + 16px));
+    }
+    .dock .add { margin: 0; max-width: calc((100% - 24px) / 2); }
+    /* Undo sits just above the add field, at its left edge. */
+    .toast { left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1100px) / 2 + 16px)); right: auto;
+        width: min(440px, calc((min(100vw, 1100px) - 56px) / 2)); margin: 0; }
+}
+@media (min-width: 1120px) {
+    .wrap { max-width: 1440px; }
+    #page { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    body > .dock {
+        padding-left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1440px) / 2 + 16px));
+        padding-right: max(calc(16px + env(safe-area-inset-right)), calc((100% - 1440px) / 2 + 16px));
+    }
+    .dock .add { max-width: calc((100% - 24px) * 2 / 3); }
+    .toast { left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1440px) / 2 + 16px)); width: 440px; }
+    /* The wide Ahead column: a long name or step still wraps at a readable width. */
+    #ahead .title, #ahead .sub, .step .name { max-width: 52ch; }
+}
+
+/* Very large screens (4K at 100%, TVs): the page scales up as a whole. */
+@media (min-width: 2880px) { html { zoom: 1.5; } }
+@media (min-width: 3600px) { html { zoom: 2; } }
+/* Under that zoom vw and vh still measure the real screen, so anything sized by them came out 1.5 or 2 times too
+   big: the page ran off the bottom and the side of the screen. There they are divided by the zoom. */
+@media (min-width: 2880px) {
+    :root { --z: 1.5; }
+    body, .wrap { height: calc(100dvh / var(--z)); }
+    #page { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
+}
+@media (min-width: 3600px) { :root { --z: 2; } }
