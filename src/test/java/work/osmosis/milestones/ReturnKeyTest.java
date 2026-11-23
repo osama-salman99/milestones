@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-/** Adding a milestone puts the keyboard away, so the key that adds it reads Done, not Go. */
+/** Adding a milestone or renaming one puts the keyboard away, so the key for it reads Done, not Go or return. */
 class ReturnKeyTest {
 
     @Test
@@ -15,5 +15,7 @@ class ReturnKeyTest {
         assertTrue(page.matches("(?s).*id=\"add-title\"[^>]*enterkeyhint=\"done\".*"), "the add field's key should read Done");
         assertTrue(page.contains("form.addEventListener('submit', function (e) { e.preventDefault(); add(); input.blur(); });"),
                 "adding should still put the keyboard away");
+        assertTrue(page.contains("input.setAttribute('aria-label', 'Name');") && page.contains("input.maxLength = 200;\n    input.enterKeyHint = 'done';"),
+                "a rename's key should read Done");
     }
 }

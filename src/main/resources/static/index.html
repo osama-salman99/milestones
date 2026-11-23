@@ -832,6 +832,7 @@
     var input = el('input', 'input ' + cls);
     input.value = value;
     input.maxLength = 200;
+    input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Name');
     var finished = false;
     function finish(keep) {
@@ -842,6 +843,7 @@
       if (keep && title && title !== value) { save(title); } else { render(); }
     }
     input.addEventListener('keydown', function (e) {
+      if (e.isComposing) { return; }
       if (e.key === 'Enter') { e.preventDefault(); finish(true); }
       if (e.key === 'Escape') { finish(false); }
     });
