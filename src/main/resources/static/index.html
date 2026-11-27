@@ -568,33 +568,55 @@
     return date.toLocaleDateString('en-GB', opts);
   }
 
-  function dateRow(m, key, name) {
-    var row = el('div', 'dates');
-    // A small chip with a calendar and the date; the real date field lies invisibly over it, so a
-    // tap opens the phone's own picker.
-    var chip = el('label', 'datechip' + (m[key] ? ' set' : ''));
-    var icon = el('span', 'cal');
-    icon.innerHTML = CALENDAR;
-    chip.appendChild(icon);
-    chip.appendChild(el('span', null, m[key] ? weekday(m[key]) : 'Pick a date'));
-    var input = el('input');
-    input.type = 'date';
-    input.value = m[key] || '';
-    input.setAttribute('aria-label', name);
-    input.addEventListener('click', function () { try { input.showPicker(); } catch (e) { /* the field opens itself */ } });
-    input.addEventListener('change', function () {
-      var body = {}; body[key] = input.value;
-      send('PATCH', '/api/milestones/' + m.id, body);
-    });
-    chip.appendChild(input);
-    row.appendChild(el('span', 'label', name));
-    row.appendChild(chip);
-    if (m[key]) {
-      row.appendChild(button('btn small', 'No date', 'Remove the ' + name.toLowerCase() + ' date', function () {
-        var body = {}; body[key] = '';
-        send('PATCH', '/api/milestones/' + m.id, body);
-      }));
+  var PENCIL = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8M2.5 13.5l.6-3.1 7.9-7.9a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-7.9 7.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var BIN = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function iconButton(cls, svg, label, onClick) {
+    var b = button('btn icon ' + cls, '', label, onClick);
+    b.innerHTML = svg;
+    b.setAttribute('aria-label', label);
+    return b;
+  }
+
+  // The foot of an opened card, one line: when to start on the left (a chip that opens the phone's own
+  // date picker, with a small cross inside to take the date off), rename and delete as icons on the right.
+  function footRow(m, reached) {
+    var row = el('div', 'foot');
+    if (!reached) {
+      var when = el('span', 'when' + (m.start ? ' set' : ''));
+      var chip = el('label', 'datechip');
+      var icon = el('span', 'cal');
+      icon.innerHTML = CALENDAR;
+      chip.appendChild(icon);
+      if (m.start) {
+        chip.appendChild(el('span', 'what', 'Start'));
+        chip.appendChild(el('span', null, weekday(m.start)));
+      } else {
+        chip.appendChild(el('span', null, 'Start on'));
+      }
+      var input = el('input');
+      input.type = 'date';
+      input.value = m.start || '';
+      input.setAttribute('aria-label', 'Start on');
+      input.addEventListener('click', function () { try { input.showPicker(); } catch (e) { /* the field opens itself */ } });
+      input.addEventListener('change', function () {
+        send('PATCH', '/api/milestones/' + m.id, { start: input.value });
+      });
+      chip.appendChild(input);
+      when.appendChild(chip);
+      if (m.start) {
+        var clear = button('clear', '×', 'Remove the start date', function () {
+          send('PATCH', '/api/milestones/' + m.id, { start: '' });
+        });
+        clear.setAttribute('aria-label', 'Remove the start date');
+        when.appendChild(clear);
+      }
+      row.appendChild(when);
     }
+    var tools = el('span', 'tools');
+    tools.appendChild(iconButton('', PENCIL, 'Rename', function () { renaming = 'm' + m.id; render(); }));
+    tools.appendChild(iconButton('danger', BIN, 'Delete', function () { deleteLater('milestone', m.id, m.title); }));
+    row.appendChild(tools);
     return row;
   }
 
@@ -814,16 +836,7 @@
     d.appendChild(stepsBox);
 
     // When to start, if not straight away, and the rest of what can be done to it.
-    if (!reached) {
-      d.appendChild(dateRow(m, 'start', 'Start on'));
-    }
-
-    var tools = el('div', 'tools');
-    tools.appendChild(button('btn', 'Rename', null, function () { renaming = 'm' + m.id; render(); }));
-    tools.appendChild(button('btn danger', 'Delete', null, function () {
-      deleteLater('milestone', m.id, m.title);
-    }));
-    d.appendChild(tools);
+    d.appendChild(footRow(m, reached));
     return d;
   }
 
