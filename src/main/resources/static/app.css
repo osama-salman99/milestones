@@ -425,8 +425,11 @@ h2::before {
 .step { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
 /* A dotted trail from each stone down to the next, ending at the empty line for a new one. */
 .step:not(.addstep)::before { content: ''; position: absolute; left: 10px; top: 33px; bottom: -10px; border-left: 2px dotted color-mix(in srgb, var(--gold) 45%, transparent); pointer-events: none; }
-/* Finished stones fade and soften the further up they sit (the page sets how far for each). */
-.step.done { opacity: var(--fade, 1); filter: blur(var(--soften, 0)); transition: opacity 300ms ease, filter 300ms ease; }
+/* Finished stones fade and soften the further up they sit (the page sets how far for each). The softness is
+   a glow drawn in the letters' own colour, not a blur filter: on iPhones a blurred layer inside a card that
+   glides open left thin magenta lines across the card. */
+.step.done { opacity: var(--fade, 1); transition: opacity 300ms ease; }
+.step.done.soft .name { -webkit-text-fill-color: transparent; text-shadow: 0 0 var(--soften, 0) currentColor; }
 .step .name { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
 .step.done .name { color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 .x {
@@ -541,9 +544,10 @@ h2::before {
 /* The line a new stone is typed on: the field fills the whole 44pt line, not just its text. */
 .addstep .name { padding: 10px 0; margin: -10px 0; }
 
-.card.reached { opacity: calc(.62 * var(--fade, 1)); filter: blur(var(--soften, 0)); transition: opacity 300ms ease, filter 300ms ease, border-color 220ms ease, background 220ms ease; }
+.card.reached { opacity: calc(.62 * var(--fade, 1)); transition: opacity 300ms ease, border-color 220ms ease, background 220ms ease; }
+.card.reached.soft:not(.open) :is(.title, .sub) { -webkit-text-fill-color: transparent; text-shadow: 0 0 var(--soften, 0) currentColor; }
 /* One opened to look at or change comes back into focus. */
-.card.reached.open { opacity: .85; filter: none; }
+.card.reached.open { opacity: .85; }
 #reached:not(:empty) { margin: 22px 0 26px; align-content: end; }
 /* Not started yet: still on the list, but clearly greyed out next to what is on now: faded colours rather than
    see-through, so the words stay crisp. */

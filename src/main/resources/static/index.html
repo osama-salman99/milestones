@@ -783,6 +783,7 @@
         var far = crossed.length - 1 - i;
         row.style.setProperty('--fade', Math.max(0.2, Math.pow(0.75, far)).toFixed(2));
         row.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
+        if (far) { row.classList.add('soft'); }
       }
       row.appendChild(button('tick small' + (s.done ? ' on' : ''), '', s.done ? 'Not done yet' : 'Mark done', function () {
         markStep(s.id, !s.done);
@@ -897,6 +898,7 @@
       var c = card(m), far = reached.length - 1 - i;
       c.style.setProperty('--fade', Math.max(0.2, Math.pow(0.75, far)).toFixed(2));
       c.style.setProperty('--soften', Math.min(2, far * 0.45).toFixed(2) + 'px');
+      if (far) { c.classList.add('soft'); }
       reachedBox.appendChild(c);
     });
     if (keepAt !== null) {
