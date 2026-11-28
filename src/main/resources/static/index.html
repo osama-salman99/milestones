@@ -743,8 +743,9 @@
     // tap; tapping its name opens the card. Opened, the full list below takes over.
     var onNow = !reached && !waiting && !open[m.id];
     var next = onNow && m.steps.filter(function (s) { return !s.done; })[0];
-    if (onNow && !next && m.steps.length) {
-      // Every stone crossed: the next step is unknown, so the card offers an empty line to write it on.
+    if (onNow && !next) {
+      // No stone left to cross (none written yet, or every one crossed): the next step is unknown, so the
+      // card offers an empty line to write it on, one tap away instead of opening the card first.
       c.appendChild(nextLine(m));
     }
     if (next) {
@@ -770,9 +771,10 @@
     form.appendChild(el('span', 'tick small'));
     var input = el('input', 'name');
     input.maxLength = 200;
-    input.placeholder = 'Next stepping stone';
+    var first = !m.steps.length;
+    input.placeholder = first ? 'First stepping stone' : 'Next stepping stone';
     input.enterKeyHint = 'done';
-    input.setAttribute('aria-label', 'Next stepping stone for ' + m.title);
+    input.setAttribute('aria-label', (first ? 'First' : 'Next') + ' stepping stone for ' + m.title);
     input.dataset.addnext = m.id;
     form.appendChild(input);
     function add() {
