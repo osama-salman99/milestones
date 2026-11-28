@@ -437,6 +437,14 @@
     $('page').scrollTo({ top: aheadTop(), behavior: 'instant' });
   }
 
+  // When everything fits on the screen, the shared fit script stops the page scrolling and puts it back at
+  // the top, so the page never rests where the flag was centred for: centre it again for where it rests.
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      if (placed && /\by\b/.test($('page').getAttribute('data-osmosis-fit') || '')) { fitEmpty(); }
+    }).observe($('page'), { attributes: true, attributeFilter: ['data-osmosis-fit'] });
+  }
+
   // Turning the screen across the tablet width swaps the reached record between above Ahead and its own
   // column, so the room under Ahead and the place in the list are worked out again for the new layout.
   var wide = matchMedia('(min-width: 720px)');
