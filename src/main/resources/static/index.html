@@ -412,9 +412,23 @@
     var page = $('page');
     var at = aheadMark().getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
     var target = Math.max(0, Math.round(at - PAST_SHOWN));
+    fitEmpty(target);
     var short = target + page.clientHeight - page.scrollHeight;
     if (short > 0) { section.style.paddingBottom = short + 'px'; }
     return target;
+  }
+
+  // With nothing ahead, the flag and its two words fill the space from Ahead down to the add field, so they
+  // sit in its middle once the page rests at scroll position `at` (now, when left out).
+  function fitEmpty(at) {
+    var e = $('ahead').querySelector('.empty');
+    if (!e) { return; }
+    var page = $('page'), dock = $('dock').getBoundingClientRect();
+    e.style.minHeight = '';
+    if (!dock.height) { return; }
+    var pageTop = page.getBoundingClientRect().top;
+    var top = e.getBoundingClientRect().top - pageTop + page.scrollTop - (at === undefined ? page.scrollTop : at);
+    e.style.minHeight = Math.max(160, Math.round(dock.top - 8 - pageTop - top)) + 'px';
   }
 
   function openAtAhead() {
@@ -566,6 +580,19 @@
     var date = new Date(iso), opts = { day: 'numeric', month: 'short' };
     if (date.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
     return date.toLocaleDateString('en-GB', opts);
+  }
+
+  // Nothing ahead: the app's flag and two words, in the middle of the free space. Everything reached reads
+  // as a win (the flag lit gold); an empty app shows the flag as an outline still to be planted. The field
+  // for the next milestone is right below, so no sentence points at it.
+  var FLAG = '<svg viewBox="0 0 48 56" width="44" height="52" aria-hidden="true"><rect x="8" y="3" width="6" height="50" rx="3"/><path d="M14 6h27l-6.5 10L41 26H14z" stroke-width="3" stroke-linejoin="round"/></svg>';
+  function emptyMark(won) {
+    var e = el('div', 'empty' + (won ? ' won' : ''));
+    var mark = el('span', 'mark');
+    mark.innerHTML = FLAG;
+    e.appendChild(mark);
+    e.appendChild(el('span', 'say', won ? 'All reached' : 'Nothing yet'));
+    return e;
   }
 
   var PENCIL = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8M2.5 13.5l.6-3.1 7.9-7.9a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-7.9 7.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -891,7 +918,7 @@
     aheadBox.replaceChildren();
     now.forEach(function (m) { aheadBox.appendChild(card(m)); });
     waiting.forEach(function (m) { aheadBox.appendChild(card(m)); });
-    if (!ahead.length) { aheadBox.appendChild(el('div', 'empty', reached.length ? 'Everything reached. Add the next big thing below.' : 'Nothing yet. Add the first big thing below.')); }
+    if (!ahead.length) { aheadBox.appendChild(emptyMark(reached.length > 0)); }
 
     reachedBox.replaceChildren();
     reached.forEach(function (m, i) {
@@ -903,13 +930,14 @@
     });
     if (keepAt !== null) {
       var shift = aheadMark().getBoundingClientRect().top - keepAt;
+      fitEmpty($('page').scrollTop + shift);
       // Less left ahead can leave too little page below to scroll that far; make the room.
       var section = $('ahead').parentNode;
       var page = $('page');
       var short = page.scrollTop + shift + page.clientHeight - page.scrollHeight;
       if (short > 0) { section.style.paddingBottom = ((parseFloat(section.style.paddingBottom) || 0) + short) + 'px'; }
       page.scrollTop += shift;
-    }
+    } else if (placed) { fitEmpty(); }
     glide(before);
   }
 

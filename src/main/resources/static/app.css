@@ -569,7 +569,19 @@ h2::before {
 .card.reached::before { opacity: .1; }
 .card.reached .title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 
-.empty { color: var(--soft); font-weight: 400; padding: 8px 2px; }
+/* Nothing ahead: a flag and two words, centred in the free space between Ahead and the add field. */
+.empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    min-height: clamp(200px, 44vh, 420px);
+    color: var(--soft);
+}
+.empty .mark svg { display: block; fill: none; stroke: currentColor; opacity: .7; }
+.empty .mark svg rect { fill: currentColor; stroke: none; }
+.empty .say { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.empty.won .mark { color: var(--gold); }
+.empty.won .mark svg { opacity: 1; }
+.empty.won .mark svg path { fill: currentColor; }
+.empty.won .say { color: var(--text); }
 
 a { color: var(--gold-ink); }
 
