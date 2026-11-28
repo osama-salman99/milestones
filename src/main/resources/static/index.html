@@ -877,6 +877,7 @@
     input.maxLength = 200;
     input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Name');
+    input.dataset.rename = renaming;
     var finished = false;
     function finish(keep) {
       if (finished) { return; }
@@ -900,6 +901,10 @@
 
   var renderedDay = null;   // the day the figures on screen were worked out for
   function render() {
+    // A name being typed is not redrawn under the fingers: an answer that arrives meanwhile is drawn
+    // when the edit ends, so the words, the cursor and the keyboard all stay where they are.
+    var typing = document.activeElement;
+    if (renaming && typing && typing.dataset && typing.dataset.rename === renaming) { return; }
     renderedDay = new Date().toDateString();
     // Milestones that start later sit below the rest; within each group the order is yours.
     var open = items.filter(function (m) { return !m.reachedAt; });
