@@ -96,9 +96,7 @@ public class ApiController {
      */
     @PostMapping("/api/milestones/order")
     public Map<String, Object> order(@RequestBody Map<String, Object> body) {
-        List<Long> ids = body.get("ids") instanceof List<?> raw
-                ? raw.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList()
-                : List.of();
+        List<Long> ids = ids(body);
         List<Milestone> open = new ArrayList<>(milestones.findAllByOrderByPositionAscIdAsc().stream()
                 .filter(x -> x.getReachedAt() == null).toList());
         // A stable sort: named ones by where they are named, the rest after them as they were.
@@ -117,6 +115,13 @@ public class ApiController {
     @PostMapping("/api/milestones/{id}/steps")
     public Map<String, Object> addStep(@PathVariable long id, @RequestBody Map<String, Object> body) {
         milestone(id).addStep(title(body.get("title")));
+        return list();
+    }
+
+    /** Puts a milestone's stepping stones in the order given ({"ids": [...]}), as left by dragging one. */
+    @PostMapping("/api/milestones/{id}/steps/order")
+    public Map<String, Object> orderSteps(@PathVariable long id, @RequestBody Map<String, Object> body) {
+        milestone(id).orderSteps(ids(body));
         return list();
     }
 
@@ -156,6 +161,13 @@ public class ApiController {
 
     private Step step(long id) {
         return steps.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** The numbers in {"ids": [...]}; anything else in it is left out. */
+    static List<Long> ids(Map<String, Object> body) {
+        return body.get("ids") instanceof List<?> raw
+                ? raw.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList()
+                : List.of();
     }
 
     static String title(Object raw) {

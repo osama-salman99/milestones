@@ -363,6 +363,18 @@ h2::before {
     transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease, background 200ms ease;
 }
 .card.settling { z-index: 2; }
+/* A stepping stone still to cross is picked up the same way inside an opened card. */
+.card.open .step[data-sid]:not(.done) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.steps.sorting .step { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
+.steps.sorting .step.lifted {
+    z-index: 2;
+    border-radius: 12px;
+    background: var(--glass-hi);
+    /* The lit patch reaches past the row's own edges without moving anything. */
+    box-shadow: 0 0 0 8px var(--glass-hi), 0 12px 28px var(--shadow);
+    cursor: grabbing;
+    transition: box-shadow 200ms ease, background 200ms ease;
+}
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 /* The opener reaches to the card's top and bottom padding, so a milestone with only a title still opens
    with a full 44pt tap (its title alone is 23pt tall). */
@@ -614,7 +626,7 @@ a { color: var(--gold-ink); }
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
-    #ahead.sorting .card, #ahead.sorting .card.lifted { transition: none; scale: none; }
+    #ahead.sorting .card, #ahead.sorting .card.lifted, .steps.sorting .step { transition: none; scale: none; }
 }
 
 

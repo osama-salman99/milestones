@@ -1047,7 +1047,8 @@
   // Hold still on a card for a moment and it lifts; it then follows the finger (or mouse), the
   // others in its group make room, and letting go sets it down there. Moving before it lifts is
   // just a scroll. Milestones that start later can only be reordered among themselves, as the
-  // page always shows them below the rest.
+  // page always shows them below the rest. In an opened card the stepping stones still to cross are
+  // picked up the same way, to change which one comes next.
   var HOLD = 380, SLOP = 8;
   var press = null, drag = null, swallowClick = false;
 
@@ -1059,6 +1060,13 @@
   function down(e) {
     if (press || drag || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
     var target = e.target;
+    var stone = target.closest && target.closest('#ahead .card.open .step[data-sid]:not(.done)');
+    if (stone) {
+      if (target.closest('button, input') || stone.parentNode.querySelectorAll('.step[data-sid]:not(.done)').length < 2) { return; }
+      var at = point(e);
+      press = { card: stone, stone: true, x: at.x, y: at.y, timer: setTimeout(lift, HOLD) };
+      return;
+    }
     var c = target.closest && target.closest('#ahead .card');
     if (!c || !target.closest('.row') || target.closest('button, input')) { return; }
     var p = point(e);
@@ -1066,17 +1074,20 @@
   }
 
   function lift() {
-    var c = press.card, startY = press.y;
+    var c = press.card, startY = press.y, stone = press.stone;
     press = null;
-    var cards = Array.prototype.filter.call($('ahead').children, function (x) { return x.dataset.group === c.dataset.group; });
-    var gap = parseFloat(getComputedStyle($('ahead')).rowGap) || 10;
+    var box = stone ? c.parentNode : $('ahead');
+    var cards = Array.prototype.filter.call(box.children, stone
+      ? function (x) { return x.matches('.step[data-sid]:not(.done)'); }
+      : function (x) { return x.dataset.group === c.dataset.group; });
+    var gap = parseFloat(getComputedStyle(box).rowGap) || (stone ? 0 : 10);
     drag = {
-      card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c),
+      card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), box: box, stone: stone,
       rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + $('page').scrollTop, height: r.height }; }),
       startY: startY + $('page').scrollTop, y: startY, gap: gap, frame: 0
     };
     swallowClick = true;
-    $('ahead').classList.add('sorting');
+    box.classList.add('sorting');
     c.classList.add('lifted');
     if (navigator.vibrate) { navigator.vibrate(8); }
     drag.frame = requestAnimationFrame(edgeScroll);
@@ -1137,10 +1148,11 @@
     var d = drag;
     drag = null;
     cancelAnimationFrame(d.frame);
+    d.box.classList.remove('sorting');
+    if (d.stone) { dropStone(d); return; }
     var order = d.cards.map(function (x) { return +x.dataset.id; });
     order.splice(d.to, 0, order.splice(d.from, 1)[0]);
     settling = { id: d.card.dataset.id, shadow: getComputedStyle(d.card).boxShadow };
-    $('ahead').classList.remove('sorting');
     if (d.to === d.from) { render(); return; }
     // Show the new order at once, then save it; the answer redraws in the same order.
     var group = {};
@@ -1150,6 +1162,20 @@
     items = items.map(function (m) { return group[m.id] === undefined ? m : sorted[slots.indexOf(m)]; });
     render();
     send('POST', '/api/milestones/order', { ids: items.filter(function (m) { return !m.reachedAt; }).map(function (m) { return m.id; }) });
+  }
+
+  // A stepping stone set down: the stones still to cross take the new order at once (the crossed ones keep
+  // their places), then it is saved; the answer redraws in the same order.
+  function dropStone(d) {
+    var m = items.filter(function (x) { return x.id === +d.card.closest('.card').dataset.id; })[0];
+    if (!m || d.to === d.from) { render(); return; }
+    var ids = d.cards.map(function (x) { return +x.dataset.sid; });
+    ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
+    var byId = {}, k = 0;
+    m.steps.forEach(function (s) { byId[s.id] = s; });
+    m.steps = m.steps.map(function (s) { return s.done || byId[ids[k]] === undefined ? s : byId[ids[k++]]; });
+    render();
+    send('POST', '/api/milestones/' + m.id + '/steps/order', { ids: m.steps.map(function (s) { return s.id; }) });
   }
 
   document.addEventListener('touchstart', down, { passive: true });

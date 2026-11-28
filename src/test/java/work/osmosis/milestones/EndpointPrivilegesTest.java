@@ -88,6 +88,7 @@ class EndpointPrivilegesTest {
                 Map.entry("DELETE /api/milestones/{id}", "milestones:edit"),
                 Map.entry("POST /api/milestones/order", "milestones:edit"),
                 Map.entry("POST /api/milestones/{id}/steps", "milestones:edit"),
+                Map.entry("POST /api/milestones/{id}/steps/order", "milestones:edit"),
                 Map.entry("PATCH /api/steps/{id}", "milestones:edit"),
                 Map.entry("DELETE /api/steps/{id}", "milestones:edit"),
                 Map.entry("PUT /api/push/subscription", "milestones:edit")));

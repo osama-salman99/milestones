@@ -62,6 +62,21 @@ public class Milestone {
     public void setReachedAt(Instant reachedAt) { this.reachedAt = reachedAt; }
     public List<Step> getSteps() { return steps; }
 
+    /**
+     * Puts the stepping stones in the order given, as left by dragging one in the opened card. Any not named
+     * keep their place after the named ones. The list held in memory is sorted too, so the answer to this
+     * change already shows the new order.
+     */
+    public void orderSteps(List<Long> ids) {
+        steps.sort(java.util.Comparator.comparingInt(s -> {
+            int at = ids.indexOf(s.getId());
+            return at < 0 ? Integer.MAX_VALUE : at;
+        }));
+        for (int i = 0; i < steps.size(); i++) {
+            steps.get(i).setPosition(i);
+        }
+    }
+
     public Step addStep(String title) {
         int next = steps.stream().mapToInt(Step::getPosition).max().orElse(-1) + 1;
         Step step = new Step(this, title, next);

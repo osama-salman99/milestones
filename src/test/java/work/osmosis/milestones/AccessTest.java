@@ -160,6 +160,7 @@ class AccessTest {
                 change(delete("/api/milestones/" + id), guest("viewer"), ""),
                 change(post("/api/milestones/order"), guest("viewer"), "{\"ids\":[]}"),
                 change(post("/api/milestones/" + id + "/steps"), guest("viewer"), "{\"title\":\"Sneaky\"}"),
+                change(post("/api/milestones/" + id + "/steps/order"), guest("viewer"), "{\"ids\":[]}"),
                 change(patch("/api/steps/" + stepId), guest("viewer"), "{\"done\":true}"),
                 change(delete("/api/steps/" + stepId), guest("viewer"), ""),
                 change(put("/api/push/subscription"), guest("viewer"),

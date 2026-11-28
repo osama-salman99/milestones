@@ -16,6 +16,8 @@ import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.ApplicationRunner;
@@ -141,6 +143,26 @@ class ApiTest {
                 .andExpect(jsonPath("$.milestones[2].title").value("Learn to sail"));
         mvc.perform(get("/api/milestones").cookie(SIGNED_IN))
                 .andExpect(jsonPath("$.milestones[2].title").value("Learn to sail"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theStonesOrderLeftByDraggingIsKept() throws Exception {
+        String list = mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andReturn().getResponse().getContentAsString();
+        List<Map<String, Object>> withStones = JsonPath.read(list, "$.milestones[?(@.steps.length() >= 3)]");
+        Map<String, Object> m = withStones.get(0);
+        List<Map<String, Object>> stones = (List<Map<String, Object>>) m.get("steps");
+        Object a = stones.get(0).get("id"), b = stones.get(1).get("id"), c = stones.get(2).get("id");
+        String path = "$.milestones[?(@.id == " + m.get("id") + ")].steps[*].title";
+        List<Object> titles = stones.stream().map(s -> s.get("title")).toList();
+        // The third one dragged to the top; any not named keep their order after these.
+        List<Object> expected = new java.util.ArrayList<>(List.of(titles.get(2), titles.get(0), titles.get(1)));
+        expected.addAll(titles.subList(3, titles.size()));
+        mvc.perform(json(post("/api/milestones/" + m.get("id") + "/steps/order"), "{\"ids\":[" + c + "," + a + "," + b + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(path).value(expected));
+        mvc.perform(get("/api/milestones").cookie(SIGNED_IN)).andExpect(jsonPath(path).value(expected));
+        mvc.perform(json(post("/api/milestones/999999/steps/order"), "{\"ids\":[]}")).andExpect(status().isNotFound());
     }
 
     @Test
