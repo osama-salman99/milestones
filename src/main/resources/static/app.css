@@ -240,7 +240,10 @@ h2::before {
     --c: var(--gold);
     position: relative;
     isolation: isolate;
+    /* clip, not hidden: a hidden box can still be scrolled by script or by the browser revealing a focused field,
+       and the opened card's content then slid up inside it, hiding its name when the keyboard opened. */
     overflow: hidden;
+    overflow: clip;
     padding: 14px 16px;
     /* Cut like a stone slab: rounded at the head, square at the foot, which is lit. */
     border-radius: 30px 30px 12px 12px;
