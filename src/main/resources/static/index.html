@@ -541,22 +541,26 @@
 
   // A plain date ("2026-12-31") as "31 Dec" (with the year when it isn't this one), and how many
   // days away it is from today.
+  // Dates are written by hand: the browser's date formatting builds its tables on first use, and doing that for
+  // every card cost the opening ~20 ms on a phone.
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function dayMonth(date) {
+    var s = date.getDate() + ' ' + MONTHS[date.getMonth()];
+    return date.getFullYear() !== new Date().getFullYear() ? s + ' ' + date.getFullYear() : s;
+  }
   function day(iso) {
     var parts = iso.split('-');
     var date = new Date(+parts[0], parts[1] - 1, +parts[2]);
     var today = new Date(); today.setHours(0, 0, 0, 0);
-    var opts = { day: 'numeric', month: 'short' };
-    if (date.getFullYear() !== today.getFullYear()) { opts.year = 'numeric'; }
-    return { label: date.toLocaleDateString('en-GB', opts), days: Math.round((date - today) / 86400000) };
+    return { label: dayMonth(date), days: Math.round((date - today) / 86400000) };
   }
 
   // "Wed 21 Oct" (with the year when it isn't this one): the date as the picker chip shows it.
   function weekday(iso) {
     var parts = iso.split('-');
     var date = new Date(+parts[0], parts[1] - 1, +parts[2]);
-    var opts = { weekday: 'short', day: 'numeric', month: 'short' };
-    if (date.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
-    return date.toLocaleDateString('en-GB', opts).replace(',', '');
+    return DAY_NAMES[date.getDay()] + ' ' + dayMonth(date);
   }
 
   var CALENDAR = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13" stroke="currentColor" stroke-width="1.4"/><path d="M5 1v3M11 1v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
@@ -584,11 +588,7 @@
   }
 
   // "19 Oct", with the year only when it isn't this one, as every other date on the page.
-  function shortDate(iso) {
-    var date = new Date(iso), opts = { day: 'numeric', month: 'short' };
-    if (date.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
-    return date.toLocaleDateString('en-GB', opts);
-  }
+  function shortDate(iso) { return dayMonth(new Date(iso)); }
 
   // Nothing ahead: the app's flag and two words, in the middle of the free space. Everything reached reads
   // as a win (the flag lit gold); an empty app shows the flag as an outline still to be planted. The field
