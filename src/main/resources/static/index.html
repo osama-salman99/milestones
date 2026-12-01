@@ -1229,6 +1229,21 @@
     fitAboveKeys();
   }
 
+  // The window itself never scrolls, only the cards do. But an iPhone slides the whole window up to show a
+  // field or its date picker and does not always slide it back, which left the title off the top and the
+  // version badge floating mid-screen, with only the add bar in place. Once nothing is being typed in, the
+  // window goes back to the top (never while a field is in use, so the keyboard and picker keep their place).
+  function settleWindow() {
+    var f = document.activeElement;
+    if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) { return; }
+    if (document.documentElement.classList.contains('keys')) { return; }
+    if (window.scrollY || window.scrollX) { window.scrollTo(0, 0); }
+  }
+  window.addEventListener('scroll', settleWindow);
+  document.addEventListener('focusout', function () { setTimeout(settleWindow, 0); });
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', function () { setTimeout(settleWindow, 0); }); }
+  document.addEventListener('visibilitychange', settleWindow);
+
   $('add').addEventListener('submit', function (e) {
     e.preventDefault();
     var input = $('add-title');
