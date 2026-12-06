@@ -39,13 +39,15 @@ class FontsTest {
     void thePageAsksNoOneElseForItsFont() throws Exception {
         mvc.perform(get("/index.html").cookie(OWNER).accept(MediaType.TEXT_HTML)).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
-                .andExpect(content().string(containsString("/fonts/manrope-v23-latin.woff2")));
+                .andExpect(content().string(containsString("/fonts/kiwi-maru-v21-latin-500.woff2")))
+                .andExpect(content().string(containsString("/fonts/m-plus-rounded-1c-v22-latin-500.woff2")))
+                .andExpect(content().string(containsString("/fonts/m-plus-rounded-1c-v22-latin-800.woff2")));
     }
 
     /** Fetched signed in, and kept by the phone for a year. */
     @Test
     void theFontIsKeptForAYear() throws Exception {
-        mvc.perform(get("/fonts/manrope-v23-latin.woff2").cookie(OWNER))
+        mvc.perform(get("/fonts/kiwi-maru-v21-latin-500.woff2").cookie(OWNER))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("immutable")));
     }

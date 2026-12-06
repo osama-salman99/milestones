@@ -13,7 +13,7 @@ class ReturnKeyTest {
     void theAddFieldsKeyReadsDone() throws Exception {
         String page = Files.readString(Path.of("src/main/resources/static/index.html"));
         assertTrue(page.matches("(?s).*id=\"add-title\"[^>]*enterkeyhint=\"done\".*"), "the add field's key should read Done");
-        assertTrue(page.contains("form.addEventListener('submit', function (e) { e.preventDefault(); add(); input.blur(); });"),
+        assertTrue(page.matches("(?s).*\\$\\('add'\\)\\.addEventListener\\('submit', function \\(e\\) \\{.{0,300}?input\\.blur\\(\\);.*"),
                 "adding should still put the keyboard away");
         assertTrue(page.contains("input.setAttribute('aria-label', 'Name');") && page.contains("input.maxLength = 200;\n    input.enterKeyHint = 'done';"),
                 "a rename's key should read Done");
