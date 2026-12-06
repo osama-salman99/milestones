@@ -404,11 +404,27 @@ body {
 /* With motion turned down the stone does not shrink under the finger; it dims instead, so a press still shows. */
 @media (prefers-reduced-motion: reduce) { .stone:active { opacity: .78; } }
 
-/* Reached: behind the cat, the stone and its grass are greyed out. */
+/* Reached: behind the cat, the stone is plain grey, a little smaller, and so faded that the grass shows through it,
+   with a tick by its date; its tuft and moss fade with it. A stone still ahead keeps its colour and stands out. */
 .stone.reached {
-    --c-stone: #39425A; --c-stone2: #2F374D; --c-stone3: #465069; --c-stone4: #262D40;
-    --c-leaf: #3A5560; --c-leaf2: #2F4852; --c-leaf3: #263C46; --c-leaf4: #1F323B;
-    --c-carve: #B4BACC; --c-carve-lit: rgba(0, 0, 0, .3);
+    --c-stone: #5B5F66; --c-stone2: #4C5057; --c-stone3: #6A6E75; --c-stone4: #3D4046;
+    --c-leaf: #4E5A58; --c-leaf2: #434E4D; --c-leaf3: #394342; --c-leaf4: #2F3837;
+    --c-carve: #D2D5DA; --c-carve-lit: rgba(0, 0, 0, .35);
+    scale: .9;
+}
+.stone.reached .slab { opacity: .55; }
+.stone.reached .tuft, .stone.reached .moss { opacity: .45; }
+.stone.reached::before { opacity: .35; }
+.stone.reached .date::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 4px;
+    margin: 0 6px 3px 0;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    vertical-align: middle;
 }
 /* Not started yet: further up the path, paler, behind a band of mist. */
 .stone.later {
@@ -417,9 +433,9 @@ body {
 }
 @media (prefers-color-scheme: light) {
     .stone.reached {
-        --c-stone: #E1E0DC; --c-stone2: #CFCEC9; --c-stone3: #EEEDEA; --c-stone4: #B9B8B3;
-        --c-leaf: #B9CBA4; --c-leaf2: #A3B893; --c-leaf3: #8DA585; --c-leaf4: #7B9478;
-        --c-carve: #64605C; --c-carve-lit: rgba(255, 255, 255, .45);
+        --c-stone: #E4E5E6; --c-stone2: #CDCFD1; --c-stone3: #F1F2F3; --c-stone4: #B4B7BA;
+        --c-leaf: #C3CBBC; --c-leaf2: #AEB8A8; --c-leaf3: #99A494; --c-leaf4: #879282;
+        --c-carve: #3F4447; --c-carve-lit: rgba(255, 255, 255, .4);
     }
     .stone.later {
         --c-stone: #D6DAE0; --c-stone2: #B9BFC9; --c-stone3: #E9ECF0; --c-stone4: #959CA8;
