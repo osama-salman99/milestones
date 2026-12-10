@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * milestones.example.test — a to-do list for the big things.
+ * Milestones: a to-do list for the big things.
  *
  * <p>A milestone is something with a long horizon that cannot be done in a day and a night: "learn
  * to sail", "plan a summer trip". What "done" means for one is often vague, so it can be

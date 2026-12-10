@@ -9,8 +9,8 @@ spring:
   datasource:
     # PostgreSQL, which two copies of the app can share while one hands over to the other.
     # The password comes from the environment (MILESTONES_DB_PASSWORD).
-    url: jdbc:postgresql://localhost:5432/milestones
-    username: milestones
+    url: ${MILESTONES_DB_URL:jdbc:postgresql://localhost:5432/milestones}
+    username: ${MILESTONES_DB_USER:milestones}
     password: ${MILESTONES_DB_PASSWORD:}
     hikari:
       # Kept small: several apps can share one PostgreSQL server's connections.
@@ -26,13 +26,13 @@ spring:
 server:
   port: 8270
   address: 127.0.0.1
-  # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
+  # A web server in front terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
 
 management:
   server:
-    # Actuator on its own 127.0.0.1-only port, never proxied. The deployer polls it to decide
-    # rollback; on the main port the SSO wall's 302 would read as healthy.
+    # Health on its own 127.0.0.1-only port, never proxied, for a deployer to check; on the main
+    # port the sign-in wall's redirect would read as healthy.
     port: 8271
     address: 127.0.0.1
   endpoints:
@@ -52,5 +52,9 @@ osmosis:
 
 milestones:
   notifications:
-    # Only until the phone has turned notifications on in the home-screen app; after that they go straight there.
-    ntfy-url: REDACTED
+    # An ntfy topic address (MILESTONES_NTFY_URL), used only until a phone has turned notifications on in the
+    # home-screen app; after that they go straight there. Empty: no ntfy at all.
+    ntfy-url: ${MILESTONES_NTFY_URL:}
+  # The app's own address, for notification links and as the push sender's contact. Empty: built from the
+  # site's domain as milestones.<domain>.
+  site-url: ${MILESTONES_SITE_URL:}

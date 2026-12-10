@@ -3,9 +3,9 @@
 A to-do list for the big things: what has to happen in the coming period but cannot be done in a
 day and a night ("Learn to sail", "Plan a summer trip").
 
-Page: https://milestones.example.test (behind the example.test sign-in).
+It runs at `milestones.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
 
-Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any
+Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any
 `milestones:` privilege opens the page; `milestones:view` reads the list (and the notification key),
 `milestones:edit` makes every change, a phone's notification sign-up included. Someone holding no
 `milestones:` privilege sees a "no access" page. The service worker, manifest and icons stay public.
@@ -30,9 +30,9 @@ Who may do what: the owner everything; anyone else only what osmosis-auth gives 
 - Light is a summer day, dark the same garden at night with fireflies. The typefaces are Kiwi Maru (the name and the
   carved words) and M PLUS Rounded 1c, both served by the app itself.
 - **A notification on the day a milestone starts.** Start dates begin at 00:00 UTC, so that is when it goes out:
-  one quiet notification with the milestone's name, once. As in Care, it goes straight to the home-screen app
-  after you tap **Turn on** there (a browser tab never asks); until a phone has signed up it goes to ntfy instead,
-  with the name left out because anyone can read that topic. If the service was down at midnight it is sent
+  one quiet notification with the milestone's name, once. It goes straight to the home-screen app
+  after you tap **Turn on** there (a browser tab never asks); until a phone has signed up it goes to an ntfy topic
+  instead, if one is set, with the name left out because anyone can read a topic. If the service was down at midnight it is sent
   later that same day, never on a later day. No notification for a reached milestone, or for a start date set
   to today or earlier: you just typed it.
 
@@ -41,6 +41,20 @@ sample list the tests use lives in the tests only (`SampleList`).
 
 ## Running
 
-Java 25, Spring Boot, auth-core and version-core as submodules. Ports 8270 (app) and 8271
-(health), both on localhost. Data in the VPS's PostgreSQL (database `milestones`; tests use in-memory H2). Build with `./gradlew clean build --parallel`;
-pushes to `master` are released and deployed.
+Java 25 and Spring Boot 4, with auth-core and version-core as submodules
+(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database.
+
+Settings, as environment variables:
+
+| Setting | What it is |
+|---|---|
+| `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` and this app `milestones.<domain>` |
+| `ADMIN_USERNAME` | The owner's login name |
+| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
+| `MILESTONES_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/milestones`) |
+| `MILESTONES_DB_USER`, `MILESTONES_DB_PASSWORD` | Its login (user default `milestones`) |
+| `MILESTONES_NTFY_URL` | Optional: an ntfy topic address for phones that have not turned notifications on |
+| `MILESTONES_SITE_URL` | Optional: the app's address, if it is not `milestones.<domain>` |
+
+The push keys are made at first start and kept in the database. The app listens on 127.0.0.1:8270 with its health
+check on 8271; put a web server with TLS in front. Pushes to `master` build a release.

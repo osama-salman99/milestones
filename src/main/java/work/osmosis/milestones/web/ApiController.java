@@ -148,7 +148,7 @@ public class ApiController {
         return list();
     }
 
-    /** The token the page needs before it may change anything, as on the fleet's other pages. */
+    /** The token the page needs before it may change anything. */
     @GetMapping("/api/csrf")
     @RequiresPrivilege("milestones:*")
     public Map<String, String> csrf(CsrfToken token) {

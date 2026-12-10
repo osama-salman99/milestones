@@ -10,7 +10,7 @@
     --night: #121110;   /* the page behind everything: the same as the launch picture */
     --text: #F2F0EC;
     --soft: #B3B9C9;
-    --gold: var(--brand);   /* Milestones' colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Milestones' colour, and the only button that is lit */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     /* Lines and the faint fills of buttons and fields: white light at night, ink by day. */
@@ -233,7 +233,7 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there, which left a dark band at the bottom. 100vh is the real
-   height there, so the body and the garden take that instead (as Care and Transport do), and
+   height there, so the body and the garden take that instead, and
    the badge is lowered by the same difference. */
 @media (display-mode: standalone) {
     html, body { overflow: hidden; }
@@ -555,7 +555,7 @@ h1 { font-size: clamp(29px, 5vw, 36px); font-weight: 500; letter-spacing: -.01em
 .bar .btn, .bar .notice { pointer-events: auto; }
 /* As an iPhone home-screen app, iOS 27 lays its own frosted blur over the top ~98pt of the screen,
    whatever the page draws there, and it blurred the name. Nothing on the page turns it off, so there
-   the bar starts 1.75rem lower and the blur only covers the sky colour (as Transport does).
+   the bar starts 1.75rem lower and the blur only covers the sky colour.
    Portrait only: landscape has no status bar to clear. */
 @media (display-mode: standalone) and (orientation: portrait) {
     .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
@@ -629,7 +629,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 /* ── adding: one field and the lit button ── */
 .add { display: flex; gap: 10px; max-width: 728px; margin: 0 auto; }
 
-/* The add field's own bar, fixed to the bottom like a message box, as in Cart: frosted paper, thinning out
+/* The add field's own bar, fixed to the bottom like a message box: frosted paper, thinning out
    over its first few pixels. While the keyboard is open it sits right on top of the keys, without the home-bar gap. */
 .dock {
     position: fixed;
@@ -647,11 +647,11 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 }
 .keys .dock { padding-bottom: 10px; }
 /* With the keyboard open the whole app is fitted into the part of the screen still showing: the
-   name at the top of it, the add field on top of the keys, the garden scrolling between (as in Cart). */
+   name at the top of it, the add field on top of the keys, the garden scrolling between. */
 .keys .wrap { position: absolute; top: var(--shown-top, 0px); left: 0; right: 0; height: var(--shown-height, 100vh); }
 .keys .dock { position: absolute; bottom: calc(100% - var(--shown-top, 0px) - var(--shown-height, 100vh)); }
 
-/* After a delete or a reach: a solid strip just above the add field, with Undo on its right (as in Cart). */
+/* After a delete or a reach: a solid strip just above the add field, with Undo on its right. */
 .toast {
     position: fixed;
     z-index: 30;

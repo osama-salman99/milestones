@@ -21,7 +21,6 @@ import work.osmosis.milestones.domain.SettingRepository;
 @Component
 public class StartNotices {
 
-    static final String SITE = "https://milestones.example.test/";
 
     private final MilestoneRepository milestones;
     private final SettingRepository settings;
@@ -29,16 +28,19 @@ public class StartNotices {
     private final Ntfy ntfy;
     private final JobLock lock;
     private final boolean enabled;
+    private final String site;
     private final Clock clock = Clock.systemUTC();
 
     public StartNotices(MilestoneRepository milestones, SettingRepository settings, WebPush push, Ntfy ntfy,
-                        JobLock lock, @Value("${milestones.notifications.enabled:true}") boolean enabled) {
+                        JobLock lock, @Value("${milestones.notifications.enabled:true}") boolean enabled,
+                        SiteAddress site) {
         this.milestones = milestones;
         this.settings = settings;
         this.push = push;
         this.ntfy = ntfy;
         this.lock = lock;
         this.enabled = enabled;
+        this.site = site.url() + "/";
     }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 5_000)
@@ -82,7 +84,7 @@ public class StartNotices {
         if (push.send(m.getTitle(), "Starts today.", "/", "start-" + m.getId())) {
             return true;
         }
-        return ntfy.send("Milestones: one starts today", "A milestone starts today. Open Milestones to see it.", SITE);
+        return ntfy.send("Milestones: one starts today", "A milestone starts today. Open Milestones to see it.", site);
     }
 
     private static String key(Milestone m) {
