@@ -621,10 +621,38 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     background: linear-gradient(color-mix(in srgb, var(--gold) 12%, transparent), color-mix(in srgb, var(--gold) 12%, transparent)), var(--solid);
     color: var(--text);
 }
-/* The ask for notifications: the words, then its two buttons, wrapping under on a narrow phone. */
-.notice.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.notice.ask[hidden] { display: none; }
-.askbtns { display: flex; gap: 10px; }
+/* ── the ask for notifications: one slim line, the same as Health's ── a bell, the words, a lit "Turn on" pill in
+   Milestones' colour and a round × for "Not now". Solid, because it lies over the garden. */
+.pushask {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 728px;
+    margin: 14px auto 0;
+    padding: 9px 10px 9px 14px;
+    border-radius: 16px;
+    background: var(--solid);
+    border: 1px solid rgba(var(--lift), .16);
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.35;
+    pointer-events: auto;
+}
+.pushask[hidden] { display: none; }
+.pushask svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pushask .t { flex: 1; min-width: 0; }
+.pushask button { font: inherit; border: 0; cursor: pointer; flex: none; position: relative; touch-action: manipulation; }
+.pushask .on { padding: 6px 12px; border-radius: 999px; background: var(--gold); color: var(--brand-deep); font-size: 16px; font-weight: 700; line-height: 1.2; }
+/* On the light page the pale fill alone is too faint against white (2.2:1), so a darker rim outlines it (4:1). */
+@media (prefers-color-scheme: light) { .pushask .on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 65%, var(--text)); } }
+.pushask .on[hidden] { display: none; }
+.pushask .on:disabled { opacity: .6; cursor: default; }
+.pushask .shut { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: none; color: var(--soft); }
+.pushask .on::after, .pushask .shut::after { content: ''; position: absolute; inset: -7px; }   /* 44pt to a finger */
+.pushask .on:active { filter: brightness(.92); }
+.pushask .shut:active { color: var(--text); background: rgba(var(--lift), .08); }
+.pushask button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.pushask.bad .t { color: color-mix(in srgb, var(--ember) 65%, var(--text)); font-weight: 600; }
 
 /* ── adding: one field and the lit button ── */
 .add { display: flex; gap: 10px; max-width: 728px; margin: 0 auto; }
@@ -927,6 +955,8 @@ a { color: var(--gold-ink); }
     .when:hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .24); }
     .when .clear:hover { color: var(--text); }
     .x:hover { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); }
+    .pushask .on:hover { filter: brightness(1.06); }
+    .pushask .shut:hover { color: var(--text); background: rgba(var(--lift), .08); }
     .sheet .tb:hover { opacity: .75; }
 }
 .btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .24); transition-duration: 60ms; }
@@ -953,7 +983,7 @@ a { color: var(--gold-ink); }
 /* ── Tablet and computer ── the garden keeps its phone width in the middle of the screen; the add field and
    the Undo strip line up under it. */
 @media (min-width: 720px) {
-    .barline, .notice { max-width: 520px; }
+    .barline, .notice, .pushask { max-width: 520px; }
     .dock .add { max-width: 520px; }
 }
 

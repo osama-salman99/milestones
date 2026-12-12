@@ -31,7 +31,7 @@ Who may do what: the owner everything; anyone else only what the sign-in service
   carved words) and M PLUS Rounded 1c, both served by the app itself.
 - **A notification on the day a milestone starts.** Start dates begin at 00:00 UTC, so that is when it goes out:
   one quiet notification with the milestone's name, once. It goes straight to the home-screen app
-  after you tap **Turn on** there (a browser tab never asks); until a phone has signed up it goes to an ntfy topic
+  after you tap **Turn on** there (a browser tab and the app opened inside the launcher never ask); until a phone has signed up it goes to an ntfy topic
   instead, if one is set, with the name left out because anyone can read a topic. If the service was down at midnight it is sent
   later that same day, never on a later day. No notification for a reached milestone, or for a start date set
   to today or earlier: you just typed it.
