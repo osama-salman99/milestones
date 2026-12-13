@@ -3,14 +3,14 @@
 A to-do list for the big things: what has to happen in the coming period but cannot be done in a
 day and a night ("Learn to sail", "Plan a summer trip").
 
-It runs at `milestones.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
+It runs at `milestones.<your domain>`, behind the sign-in of [auth-core](https://github.com/<owner>/auth-core).
 
 Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any
 `milestones:` privilege opens the page; `milestones:view` reads the list (and the notification key),
 `milestones:edit` makes every change, a phone's notification sign-up included. Someone holding no
 `milestones:` privilege sees a "no access" page. The service worker, manifest and icons stay public.
 
-## How it works
+## What it does
 
 - The page is one picture: a path winding up a meadow towards a far mountain, with every **milestone** as a stone
   beside it and a calico cat on the path at today. The garden scrolls under her: she walks as far as you scroll,
@@ -39,10 +39,18 @@ Who may do what: the owner everything; anyone else only what the sign-in service
 A brand-new database starts with an empty list; a flag by the path then says "Nothing yet". The
 sample list the tests use lives in the tests only (`SampleList`).
 
+## How it works
+
+A Spring Boot service (Java 25) with a plain web page and a service worker, so it installs as a home-screen
+app. Milestones, stepping stones and phone sign-ups are kept in PostgreSQL. Start-day notifications go out
+as standard Web Push, or to an ntfy topic, and every login is checked with the sign-in service (osmosis-auth).
+
 ## Running
 
 Java 25 and Spring Boot 4, with auth-core and version-core as submodules
-(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database.
+(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database. To start it, give it a PostgreSQL database and the settings below, then run
+`java -jar build/libs/milestones-1.0.0.jar`. Signing in needs osmosis-auth running too; its README shows how to
+run the sign-in and the apps on one machine.
 
 Settings, as environment variables:
 
@@ -53,7 +61,13 @@ Settings, as environment variables:
 | `MILESTONES_DB_USER`, `MILESTONES_DB_PASSWORD` | Its login (user default `milestones`) |
 | `MILESTONES_NTFY_URL` | Optional: an ntfy topic address for phones that have not turned notifications on |
 | `MILESTONES_SITE_URL` | Optional: the app's address, if it is not `milestones.<domain>` |
+| `MILESTONES_NOTIFICATIONS_ENABLED` | Set to `false` to send no start-day notifications (default `true`) |
+| `OSMOSIS_AUTH_URL` | Optional: where the sign-in page is, when not at `https://auth.<domain>/` |
 
 The push keys are made at first start and kept in the database. The app listens on 127.0.0.1:8270 with its health
 check on 8271; put a web server with TLS in front. Pushes to `master` build a release.
 The app holds no signing key and no owner name: it asks the sign-in service about every login cookie.
+
+## Licence
+
+MIT, see LICENSE.
