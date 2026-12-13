@@ -17,6 +17,9 @@ import javax.crypto.spec.SecretKeySpec;
  */
 final class TestCookies {
 
+    /** The contract's test key: the stand-in sign-in service checks cookies with it. */
+    static final String KEY = "test-signing-key-0123456789";
+
     private TestCookies() {}
 
     static String v1(String key, String user, long exp) {

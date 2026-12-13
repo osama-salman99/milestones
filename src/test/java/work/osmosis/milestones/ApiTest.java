@@ -34,13 +34,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0"
 })
 @AutoConfigureMockMvc
 @Import(SampleList.class)
-class ApiTest {
+class ApiTest extends WithSignInService {
 
     @Autowired
     MockMvc mvc;
@@ -72,7 +71,7 @@ class ApiTest {
     }
 
     private static final Cookie SIGNED_IN = new Cookie(SsoCookie.NAME,
-            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+            SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder b, String body) {
         return b.cookie(SIGNED_IN).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body);

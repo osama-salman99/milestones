@@ -19,14 +19,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import work.osmosis.milestones.domain.Milestone;
 import work.osmosis.milestones.domain.MilestoneRepository;
 import work.osmosis.milestones.domain.SettingRepository;
+import work.osmosis.milestones.WithSignInService;
 
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "milestones.notifications.enabled=false"
 })
-class StartNoticesTest {
+class StartNoticesTest extends WithSignInService {
 
     @Autowired
     StartNotices notices;

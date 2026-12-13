@@ -19,18 +19,15 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** The page loads its font from here, never from Google, and the font file may be kept for a year. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + FontsTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "milestones.notifications.enabled=false"
 })
 @AutoConfigureMockMvc
-class FontsTest {
-
-    static final String KEY = "fonts-test-signing-key-0123456789";
+class FontsTest extends WithSignInService {
 
     private static final Cookie OWNER = new Cookie(SsoCookie.NAME,
-            SsoCookie.mint(KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
+            SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
 
     @Autowired
     MockMvc mvc;

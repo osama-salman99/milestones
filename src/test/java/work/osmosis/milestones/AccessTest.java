@@ -37,7 +37,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * uses its own guest name, because the wall remembers osmosis-auth's answer for 15 seconds.
  */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + AccessTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "milestones.notifications.enabled=false"
@@ -47,7 +46,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AccessTest {
 
     static final String KEY = "access-test-key";
-    static final FakeAuthServer AUTH = FakeAuthServer.start();
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
 
     @DynamicPropertySource
     static void lookup(DynamicPropertyRegistry registry) {
@@ -93,7 +92,7 @@ class AccessTest {
     }
 
     @Test
-    void theOwnerGetsEverythingWithoutAskingOsmosisAuth() throws Exception {
+    void theOwnerGetsEverythingOnceOsmosisAuthSaysSo() throws Exception {
         mvc.perform(page("/", owner())).andExpect(status().isOk());
         mvc.perform(page("/index.html", owner())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Milestones")));
@@ -107,7 +106,7 @@ class AccessTest {
         long id = ((Number) JsonPath.read(added, "$.milestones[6].id")).longValue();
         mvc.perform(change(delete("/api/milestones/" + id), owner(), ""))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.milestones", hasSize(6)));
-        assertThat(AUTH.hits("owner")).isZero();
+        assertThat(AUTH.hits("owner")).isPositive();
     }
 
     @Test

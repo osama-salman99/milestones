@@ -49,8 +49,6 @@ Settings, as environment variables:
 | Setting | What it is |
 |---|---|
 | `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` and this app `milestones.<domain>` |
-| `ADMIN_USERNAME` | The owner's login name |
-| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
 | `MILESTONES_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/milestones`) |
 | `MILESTONES_DB_USER`, `MILESTONES_DB_PASSWORD` | Its login (user default `milestones`) |
 | `MILESTONES_NTFY_URL` | Optional: an ntfy topic address for phones that have not turned notifications on |
@@ -58,3 +56,4 @@ Settings, as environment variables:
 
 The push keys are made at first start and kept in the database. The app listens on 127.0.0.1:8270 with its health
 check on 8271; put a web server with TLS in front. Pushes to `master` build a release.
+The app holds no signing key and no owner name: it asks the sign-in service about every login cookie.

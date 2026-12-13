@@ -17,18 +17,17 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  * page shows that reason. MockMvc never renders the error answer, so this one runs on a real port.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "SSO_SIGNING_KEY=test-signing-key",
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0"
 })
-class RefusalReasonTest {
+class RefusalReasonTest extends WithSignInService {
 
     @LocalServerPort
     int port;
 
     @Test
     void aRefusedChangeSaysWhy() throws Exception {
-        String sso = "osmosis_sso=" + TestCookies.v1("test-signing-key", "owner", TestCookies.inAnHour());
+        String sso = "osmosis_sso=" + TestCookies.v1(TestCookies.KEY, "owner", TestCookies.inAnHour());
         HttpClient http = HttpClient.newHttpClient();
         HttpResponse<String> token = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/csrf"))
                 .header("Cookie", sso).build(), HttpResponse.BodyHandlers.ofString());

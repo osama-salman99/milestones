@@ -20,23 +20,18 @@ import org.springframework.test.web.servlet.MockMvc;
  * so coming back to the app shows the page where it was left. Its stylesheets and logo are kept by the phone only when asked
  * for with the release in the address; without it they keep no-store, as does the API.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY,
-        "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
-        "milestones.notifications.enabled=false",
-        // The owner needs no lookup, so the login service is never reached.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "milestones.notifications.enabled=false"
 })
 @AutoConfigureMockMvc
-class PageCacheTest {
-
-    static final String KEY = "cache-test-key";
+class PageCacheTest extends WithSignInService {
 
     @Autowired private MockMvc mvc;
 
     @Test
     void thePageMayBeRestoredItsReleasedFilesKeptAndTheApiNeverStored() throws Exception {
-        Cookie owner = new Cookie(SsoCookie.NAME, SsoCookie.mint(KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
+        Cookie owner = new Cookie(SsoCookie.NAME, SsoCookie.mint(TestCookies.KEY, "owner", System.currentTimeMillis() / 1000 + 3600));
         for (String page : new String[] {"/", "/index.html"}) {
             mvc.perform(get(page).cookie(owner).accept(MediaType.TEXT_HTML, MediaType.ALL))
                     .andExpect(status().isOk())
