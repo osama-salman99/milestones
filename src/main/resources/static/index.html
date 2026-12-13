@@ -566,13 +566,22 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   function later(m) { return !!m.start && day(m.start).days > 0; }
 
-  // Reached ones first, the latest nearest the cat; then what is on now, in your order; then what starts later.
+  // Those with a date stand in date order, the soonest nearest the cat, and share a day in your order. One
+  // without a date keeps the place you gave it.
+  function byDate(list) {
+    var dated = list.filter(function (m) { return m.start; })
+      .sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
+    var k = 0;
+    return list.map(function (m) { return m.start ? dated[k++] : m; });
+  }
+
+  // Reached ones first, the latest nearest the cat; then what is on now; then what starts later.
   function sequence() {
     var reached = items.filter(function (m) { return m.reachedAt; })
       .sort(function (a, b) { return Date.parse(a.reachedAt) - Date.parse(b.reachedAt); });
     var open = items.filter(function (m) { return !m.reachedAt; });
-    var now = open.filter(function (m) { return !later(m); });
-    var wait = open.filter(later);
+    var now = byDate(open.filter(function (m) { return !later(m); }));
+    var wait = byDate(open.filter(later));
     return { all: reached.concat(now, wait), reached: reached.length, now: now.length, wait: wait.length };
   }
 
@@ -1587,7 +1596,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // ── Holding picks up ──
   // Hold still on a stone that is still ahead and it lifts; it then follows the finger (or mouse) along the path,
   // the others step aside to make room, and letting go sets it down there. Moving before it lifts is just a
-  // scroll. Milestones that start later can only be reordered among themselves, as they always stand furthest up.
+  // scroll. A stone never passes one with another date, as dates decide the order (see carryRange).
   // In an opened sheet the stepping stones still to cross are picked up the same way, to change which comes next.
   var HOLD = 450, SLOP = 8;
   var press = null, drag = null, swallowClick = false;
@@ -1595,6 +1604,18 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function point(e) {
     var t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
     return { x: t.clientX, y: t.clientY };
+  }
+
+  // The stones a carried one may change places with, from the lowest up: its neighbours of the same kind, as far
+  // as the first one with another date.
+  function carryRange(id) {
+    var i = seq.findIndex(function (m) { return m.id === id; }), me = seq[i], lo = i, hi = i;
+    function swaps(m) {
+      return m && !m.reachedAt && later(m) === later(me) && (!m.start || !me.start || m.start === me.start);
+    }
+    while (swaps(seq[lo - 1])) { lo--; }
+    while (swaps(seq[hi + 1])) { hi++; }
+    return { first: lo, from: i - lo, ids: seq.slice(lo, hi + 1).map(function (m) { return m.id; }) };
   }
 
   function down(e) {
@@ -1608,7 +1629,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       return;
     }
     var b = !sheet && target.closest && target.closest('.stone.ahead, .stone.later');
-    if (!b || (b.dataset.kind === 'ahead' ? counts.now : counts.wait) < 2) { return; }
+    if (!b || carryRange(+b.dataset.id).ids.length < 2) { return; }
     at = point(e);
     press = { el: b, x: at.x, y: at.y, timer: setTimeout(lift, HOLD) };
   }
@@ -1629,18 +1650,15 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       };
       box.classList.add('sorting');
     } else {
-      // The stones of its own kind, from the lowest up, and where the first of them stands in the whole path.
-      var kind = p.el.dataset.kind, first = kind === 'ahead' ? counts.reached : counts.reached + counts.now;
-      var ids = seq.slice(first, first + (kind === 'ahead' ? counts.now : counts.wait)).map(function (m) { return m.id; });
-      var from = ids.indexOf(+p.el.dataset.id);
-      drag = { el: p.el, ids: ids, first: first, from: from, to: from, room: page, startY: p.y + page.scrollTop, y: p.y, y0: p.y, x: 0 };
+      var r = carryRange(+p.el.dataset.id);
+      drag = { el: p.el, ids: r.ids, first: r.first, from: r.from, to: r.from, room: page, startY: p.y + page.scrollTop, y: p.y, y0: p.y, x: 0 };
       scene.classList.add('sorting');
     }
     p.el.classList.add('lifted');
     drag.frame = requestAnimationFrame(edgeScroll);
   }
 
-  // How far the carried stone may travel from where it stood: down to the lowest place of its kind, up to the highest.
+  // How far the carried stone may travel from where it stood: down to the lowest place it may take, up to the highest.
   function reach(d) {
     var home = topOf(place(d.first + d.from));
     return { low: topOf(place(d.first)) - home + 24, high: topOf(place(d.first + d.ids.length - 1)) - home - 24 };
@@ -1750,12 +1768,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var carried = +d.el.dataset.id;
     if (d.to === d.from) { render(before); keepInView(carried); return; }
     // Show the new order at once, then save it; the answer redraws in the same order.
-    var order = d.ids.slice(), rank = {};
-    order.splice(d.to, 0, order.splice(d.from, 1)[0]);
-    order.forEach(function (id, i) { rank[id] = i; });
-    var slots = items.filter(function (m) { return rank[m.id] !== undefined; });
-    var sorted = slots.slice().sort(function (a, b) { return rank[a.id] - rank[b.id]; });
-    items = items.map(function (m) { return rank[m.id] === undefined ? m : sorted[slots.indexOf(m)]; });
+    var order = seq.slice();
+    order.splice(d.first + d.to, 0, order.splice(d.first + d.from, 1)[0]);
+    items = order;
     render(before);
     keepInView(carried);
     send('POST', '/api/milestones/order', { ids: items.filter(function (m) { return !m.reachedAt; }).map(function (m) { return m.id; }) });

@@ -16,15 +16,16 @@ Who may do what: the owner everything; anyone else only what the sign-in service
   beside it and a calico cat on the path at today. The garden scrolls under her: she walks as far as you scroll,
   seen from behind going up the path and from the front coming down, and sits facing you when the page stops.
   A tap on her walks back to today.
-- Up the path from the cat is what lies ahead, in your order; a milestone with a date to start on has it carved at
-  the top of its stone and waits further up, a little quieter, until that day. Down the path behind her are the
+- Up the path from the cat is what lies ahead; a milestone with a date to start on has it carved at the top of its
+  stone and waits further up, a little quieter, until that day. Those with a date always stand in date order, the
+  soonest nearest; those without one, and those sharing a day, stand in your order. Down the path behind her are the
   milestones **reached**, greyed out, the latest nearest. A milestone is reached when you say so, not when its last
   stepping stone is crossed, and can be put back.
 - **Stepping stones** break a vague milestone into concrete, tickable pieces. A stone shows them as a row of
   pebbles, filled once crossed.
 - A tap on a stone opens its sheet from the bottom: the stepping stones (tick, add, rename, remove, reorder by
   holding), the start date, **Reached**, rename and remove. Crossed stepping stones rise above the ones still to do.
-- Stones still ahead are reordered by holding one and carrying it along the path.
+- Stones still ahead are reordered by holding one and carrying it along the path, never past one with another date.
 - The add field and its round **+** button sit pinned to the bottom, riding up over the keyboard; a new milestone's
   stone rises beside the path and the page walks to it. With nothing ahead, a flag marks the next stone's place.
 - Light is a summer day, dark the same garden at night with fireflies. The typefaces are Kiwi Maru (the name and the
