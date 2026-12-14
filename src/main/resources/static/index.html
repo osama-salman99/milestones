@@ -417,7 +417,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function placeToast() {
     var t = $('toast'), over = !!(sheet && sheet.panel.isConnected);
     t.classList.toggle('over', over);
-    t.style.bottom = over ? Math.round(Math.max(sheet.panel.offsetHeight, window.innerHeight - sheet.panel.getBoundingClientRect().top) + 10) + 'px' : '';
+    // On a phone on its side the stone opens as a panel on the right, and the strip stands beside it (app.css).
+    t.style.bottom = over && !sheet.panel.classList.contains('osmosis-sheet-side') ? Math.round(Math.max(sheet.panel.offsetHeight, window.innerHeight - sheet.panel.getBoundingClientRect().top) + 10) + 'px' : '';
   }
   // The strip fades away instead of vanishing.
   // A second call while it is already fading changes nothing (Undo after a delete calls it twice; counting that
@@ -547,7 +548,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // path, on alternating sides; every fifth place is left free for a pond or a tree. Places are counted from the
   // bottom: the first milestone reached stands lowest, the furthest one ahead highest, towards the mountain.
   // The cat stands on the path at today: just above the last stone reached, just below the first one still ahead.
-  var SLOT = 128;                 // how far apart the places are along the path
+  var SLOT = 128;                 // how far apart the places are along the path (measure sets it for the screen)
+  // A phone on its side: low and wide, the garden beside the buttons on the right. From 1120px wide: a wider garden
+  // with bigger stones and something growing in the meadow on both sides.
+  var onSide = window.matchMedia('(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)');
+  var roomy = window.matchMedia('(min-width: 1120px)');
   var CAT_W = 128, CAT_H = 96;
   var EASE = 'cubic-bezier(.2, .8, .2, 1)';
   var SVG = 'http://www.w3.org/2000/svg';
@@ -589,17 +594,29 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function place(i) { return i + Math.floor((i + 2) / 4); }
   function free(q) { return q % 5 === 2; }
 
+  function gardenWidth() {
+    var w = page.clientWidth;
+    return onSide.matches ? Math.round(Math.min(460, w * 0.55)) : roomy.matches ? 680 : Math.min(w, 520);
+  }
+  // How much of the screen's foot is covered: by the add field, or (where that stands elsewhere) only a margin.
+  function footHeight() { return onSide.matches || roomy.matches ? 24 : 96; }
+  function footTop() {
+    return onSide.matches || roomy.matches ? page.getBoundingClientRect().bottom - 12 : $('dock').getBoundingClientRect().top;
+  }
+
   function measure(s) {
-    var H = screenHeight(), W = Math.min(page.clientWidth, 520), n = s.all.length;
+    var H = screenHeight(), W = gardenWidth(), n = s.all.length, big = roomy.matches;
+    SLOT = onSide.matches ? 104 : big ? 140 : 128;
+    scene.style.width = W + 'px';
     // A stone is a little under two fifths of the screen wide, which leaves the cat room on the path between two of them.
-    var sw = Math.round(Math.max(118, Math.min(156, W * 0.36))), catY = Math.round(H * 0.56);
+    var sw = big ? 186 : Math.round(Math.max(118, Math.min(156, W * 0.36))), catY = Math.round(H * (onSide.matches ? 0.62 : 0.56));
     var places = n ? place(n - 1) + 1 : 0;
     // Room above the last stone for the mountain and the gate, and below the first for the bridge; always enough
     // for the cat to stand at either end of the stones.
     var top = Math.max(650, catY + 40), bottom = Math.max(320, H - catY + 40);
     return {
-      W: W, H: H, wide: page.clientWidth, sw: sw, sh: Math.round(sw * 150 / 168), m: Math.round(W * 0.02), cx: W / 2,
-      amp: Math.round(W * 0.115), band: Math.round(Math.max(44, W * 0.135)), catY: catY,
+      W: W, H: H, wide: page.clientWidth, x: scene.offsetLeft, sw: sw, sh: Math.round(sw * 150 / 168), m: big ? 44 : Math.round(W * 0.02), cx: W / 2,
+      amp: Math.round(W * 0.115), band: Math.round(Math.max(44, Math.min(72, W * 0.135))), catY: catY,
       places: places, nowPlace: s.reached ? place(s.reached - 1) + 1 : 0, top: top, bottom: bottom,
       height: top + places * SLOT + bottom
     };
@@ -705,11 +722,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // The landscape: drawn again only when the screen or the number of places changes.
   var groundKey = '';
   function drawGround() {
-    var key = [G.W, G.wide, G.top, G.bottom, G.places].join();
+    var key = [G.W, G.wide, G.x, SLOT, G.top, G.bottom, G.places].join();
     if (key === groundKey) { return; }
     groundKey = key;
     ground.querySelectorAll('.live').forEach(unwatch);
-    var W = G.W, H = G.height, side = Math.round((G.wide - W) / 2), back = [], things = [], i;
+    var W = G.W, H = G.height, onLeft = G.x, onRight = G.wide - G.x - W, back = [], things = [], i;
     function has(name) { return !!document.getElementById(name); }
     function put(name, x, y, k, cls, list) {
       if (!has(name)) { return document.createElementNS(SVG, 'svg'); }
@@ -741,25 +758,27 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     // Far up, where the path ends: the sky across the whole screen, towering clouds, a far blue mountain and the
     // hills the path climbs into. By night the same sky holds the moon and stars.
     // foot: where the hills end and the open meadow begins.
-    var u = W / 402, hk = W / 480, foot = Math.round(326 + 88 * hk);
+    var A = Math.min(W, 520), u = A / 402, hk = A / 480, foot = Math.round(326 + 88 * hk);
     var sky = el('div', 'sky');
-    sky.style.left = -side + 'px';
+    sky.style.left = -onLeft + 'px';
     sky.style.width = G.wide + 'px';
     sky.style.height = (700 + foot - 12) + 'px';
     back.push({ node: sky });
     for (i = 0; i < 30; i++) {
       var star = el('i', 'star' + (rnd(i, 54) > 0.82 ? ' big' : ''));
-      star.style.cssText = 'left:' + Math.round(-side + rnd(i, 51) * G.wide) + 'px;top:' + Math.round(6 + rnd(i, 52) * 290) + 'px;--o:' + (0.35 + rnd(i, 53) * 0.6).toFixed(2);
+      star.style.cssText = 'left:' + Math.round(-onLeft + rnd(i, 51) * G.wide) + 'px;top:' + Math.round(6 + rnd(i, 52) * 290) + 'px;--o:' + (0.35 + rnd(i, 53) * 0.6).toFixed(2);
       back.push({ node: star });
     }
     // The mountain stands left of the path with blue sky behind its snow; the great cloud piles up on the right.
-    put('ob-moon', G.cx + W * 0.25, 196, 0.62 * u, 'moon', back);
-    put('ob-cumulus', G.cx - W * 0.45, foot - Math.round(64 * hk), 0.5 * u, 'drift live mirror', back).style.setProperty('--t', '54s');
-    put('ob-fuji', G.cx - W * 0.17, foot - Math.round(52 * hk), 0.8 * u, '', back);
-    put('ob-cumulus', G.cx + W * 0.27, foot - Math.round(60 * hk), 0.86 * u, 'drift live', back).style.setProperty('--t', '70s');
-    put('ob-cloud', G.cx - W * 0.04, 176, 0.62 * u, 'drift live', back).style.setProperty('--t', '62s');
-    for (i = -Math.ceil(side / W); i <= Math.ceil(side / W); i++) {
-      put('ob-hills', G.cx + i * W, foot, hk, i % 2 ? 'mirror' : '', back);
+    put('ob-moon', G.cx + A * 0.25, 196, 0.62 * u, 'moon', back);
+    put('ob-cumulus', G.cx - A * 0.45, foot - Math.round(64 * hk), 0.5 * u, 'drift live mirror', back).style.setProperty('--t', '54s');
+    put('ob-fuji', G.cx - A * 0.17, foot - Math.round(52 * hk), 0.8 * u, '', back);
+    put('ob-cumulus', G.cx + A * 0.27, foot - Math.round(60 * hk), 0.86 * u, 'drift live', back).style.setProperty('--t', '70s');
+    put('ob-cloud', G.cx - A * 0.04, 176, 0.62 * u, 'drift live', back).style.setProperty('--t', '62s');
+    // Laid with 2px of overlap, or the sky shows through between two of them as a thin line.
+    var hill = A - 2;
+    for (i = -Math.ceil((onLeft + (W - A) / 2) / hill); i <= Math.ceil((onRight + (W - A) / 2) / hill); i++) {
+      put('ob-hills', G.cx + i * hill, foot, hk, i % 2 ? 'mirror' : '', back);
     }
 
     // Lighter and darker stretches of meadow, so the grass is never one flat colour.
@@ -773,13 +792,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     // off, drawn smaller the nearer the hills they stand. The place marked out for the next stone is kept clear.
     var spotRight = G.places % 2 === 1, far = spotRight ? -1 : 1;   // far: the side the marked-out place is not on
     put('ob-torii', G.cx, G.top - 142, 1, '');
-    put('pl-tree', G.cx + far * W * 0.31, G.top - 30, 0.9, '');
-    flowers(G.cx + far * W * 0.36, foot + 34, 93, 1);
-    put('pl-bush', G.cx - far * W * 0.36, foot + 40, 0.7, '');
-    sway('pl-grass-b', G.cx + far * W * 0.2, foot + 58, 0.8, 94, 1);
-    sway('pl-grass-c', G.cx - far * W * 0.2, foot + 70, 0.85, 91, 1);
-    flowers(G.cx - far * W * 0.3, foot + 92, 92, 1);
-    put('ob-rock-a', G.cx - far * W * 0.4, Math.min(foot + 108, G.top - 140), 0.85, '');
+    put('pl-tree', G.cx + far * A * 0.31, G.top - 30, 0.9, '');
+    flowers(G.cx + far * A * 0.36, foot + 34, 93, 1);
+    put('pl-bush', G.cx - far * A * 0.36, foot + 40, 0.7, '');
+    sway('pl-grass-b', G.cx + far * A * 0.2, foot + 58, 0.8, 94, 1);
+    sway('pl-grass-c', G.cx - far * A * 0.2, foot + 70, 0.85, 91, 1);
+    flowers(G.cx - far * A * 0.3, foot + 92, 92, 1);
+    put('ob-rock-a', G.cx - far * A * 0.4, Math.min(foot + 108, G.top - 140), 0.85, '');
 
     // Beside the path: something small on the far side of each stone, and in every free place a pond, a tree or a lantern.
     for (var q = 0; q < G.places; q++) {
@@ -850,10 +869,28 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       }
     }
 
+    // A wide screen has meadow left over beside the garden: trees, bushes and flowers stand there, thinner than by the path.
+    [[-onLeft, onLeft, 40], [W, onRight, 70]].forEach(function (m, s) {
+      if (m[1] < 170) { return; }
+      for (var my = foot + 130 + s * 90, r = 0; my < H - 250; my += 186, r++) {
+        var id = m[2] + r, at = function (w, n) { return m[0] + 34 + w / 2 + rnd(id, n) * Math.max(0, m[1] - w - 68); }, what = rnd(id, 41);
+        var pt = put(rnd(id, 42) < 0.5 ? 'pl-patch-a' : 'pl-patch-b', at(170, 43), my + 60, 0.9 * u, '', back);
+        pt.classList.toggle('mirror', rnd(id, 44) < 0.5);
+        if (what < 0.2) { put('pl-tree', at(130, 45), my, 1, ''); }
+        else if (what < 0.36) { put('pl-maple', at(130, 45), my, 1, ''); }
+        else if (what < 0.52) { put('pl-pine', at(120, 45), my, 1, ''); }
+        else if (what < 0.66) { sway('pl-bamboo', at(100, 45), my, 1, id, 46).style.setProperty('--t', '7.5s'); }
+        else if (what < 0.82) { put('ob-rock-a', at(60, 45), my, 1, ''); sway('pl-fern', at(60, 45) + 38, my + 4, 1, id, 46); }
+        else { put('pl-bush', at(80, 45), my, 1, ''); }
+        flowers(at(60, 47), my + 46, id, 48);
+        sway('pl-grass-b', at(60, 49), my + 84, 1, id, 50);
+      }
+    });
+
     // At the bottom, where the path begins: a stream across the meadow, and a small bridge the path crosses it on.
     var bank = H - 150;
     var stream = el('div', 'stream'), flow = el('div', 'flow live');
-    stream.style.left = -side + 'px';
+    stream.style.left = -onLeft + 'px';
     stream.style.width = G.wide + 'px';
     stream.style.top = (bank - 46) + 'px';
     for (var t = Math.ceil(G.wide / 240) + 1; t > 0; t--) {
@@ -1158,7 +1195,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     for (var i = 0; i < seq.length; i++) {
       if (seq[i].id !== id) { continue; }
       var top = topOf(place(i)), rest = nowTop(), bar = $('topbar').offsetHeight;
-      var inSight = top - rest >= bar + 6 && top + G.sh - rest <= G.H - 96;
+      var inSight = top - rest >= bar + 6 && top + G.sh - rest <= G.H - footHeight();
       glideTo(inSight ? rest : top - bar - 6, 0, arrived);
       return;
     }
@@ -1176,7 +1213,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     for (var i = 0; i < seq.length; i++) {
       if (seq[i].id !== id) { continue; }
       var top = topOf(place(i)), high = page.scrollTop + $('topbar').offsetHeight - 16;
-      var low = page.scrollTop + $('dock').getBoundingClientRect().top - page.getBoundingClientRect().top - 12;
+      var low = page.scrollTop + footTop() - page.getBoundingClientRect().top - 12;
       if (top < high) { glideTo(top - $('topbar').offsetHeight - 6); }
       else if (top + G.sh > low) { glideTo(page.scrollTop + top + G.sh - low); }
       return;
@@ -1209,7 +1246,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function pose() { if (window.catPose && cat.svg) { window.catPose(cat.svg, cat.phase, still.matches ? 0 : cat.lift); } }
   function setCat() {
     cat.box.style.top = (G.catY - CAT_H + 4) + 'px';
-    cat.box.style.transform = 'translate3d(' + ((page.clientWidth - G.W) / 2 + cat.x - CAT_W / 2).toFixed(1) + 'px, 0, 0)';
+    cat.box.style.transform = 'translate3d(' + (G.x + cat.x - CAT_W / 2).toFixed(1) + 'px, 0, 0)';
   }
   // Straight to where the page is, without walking there.
   function catTo() {
@@ -1285,7 +1322,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     sized = requestAnimationFrame(function () {
       var f = document.activeElement;
       if (!G || !drawn || document.documentElement.classList.contains('keys') || (f && /^(INPUT|TEXTAREA)$/.test(f.tagName))) { return; }
-      if (Math.min(page.clientWidth, 520) === G.W && page.clientWidth === G.wide && ($('wrap').clientHeight || window.innerHeight) === G.H) { return; }
+      if (gardenWidth() === G.W && page.clientWidth === G.wide && ($('wrap').clientHeight || window.innerHeight) === G.H) { return; }
       var away = page.scrollTop - nowTop();
       render();
       page.scrollTop = nowTop() + away;
@@ -1719,7 +1756,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       bottom = r.bottom - 30;
     } else {
       top = $('topbar').getBoundingClientRect().bottom + edge - 30;
-      bottom = $('dock').getBoundingClientRect().top - edge;
+      bottom = footTop() - edge;
     }
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > bottom) { speed = Math.ceil((drag.y - bottom) / 5); }
@@ -1991,7 +2028,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (!added) { return; }
       // A stone that rose out of sight rises once more when the page has walked to it, so its arrival is seen.
       var b = stones[added.id], r = b && b.getBoundingClientRect();
-      var unseen = !r || r.bottom < $('topbar').offsetHeight || r.top > G.H - 96;
+      var unseen = !r || r.bottom < $('topbar').offsetHeight || r.top > G.H - footHeight();
       showStone(added.id, unseen ? function () { if (stones[added.id]) { rise(stones[added.id]); } } : null);
       announce('Added ' + added.title);
     });

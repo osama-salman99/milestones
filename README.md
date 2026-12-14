@@ -28,6 +28,8 @@ Who may do what: the owner everything; anyone else only what the sign-in service
 - Stones still ahead are reordered by holding one and carrying it along the path, never past one with another date.
 - The add field and its round **+** button sit pinned to the bottom, riding up over the keyboard; a new milestone's
   stone rises beside the path and the page walks to it. With nothing ahead, a flag marks the next stone's place.
+  On a phone held sideways the field folds into the **+** in the lower right corner; from 1120px wide it stands at the
+  top right.
 - Light is a summer day, dark the same garden at night with fireflies. The typefaces are Kiwi Maru (the name and the
   carved words) and M PLUS Rounded 1c, both served by the app itself.
 - **A notification on the day a milestone starts.** Start dates begin at 00:00 UTC, so that is when it goes out:
