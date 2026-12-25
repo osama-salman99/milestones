@@ -554,7 +554,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   var onSide = window.matchMedia('(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)');
   var roomy = window.matchMedia('(min-width: 1120px)');
   var CAT_W = 128, CAT_H = 96;
-  var EASE = 'cubic-bezier(.2, .8, .2, 1)';
+  // The same timings as app.css: a small change, and something that travels.
+  var EASE = 'cubic-bezier(.2, .8, .2, 1)', QUICK = 180, MOVE = 320;
   var SVG = 'http://www.w3.org/2000/svg';
   var page = $('page'), scene = $('scene'), ground = $('ground'), stonesBox = $('stones');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1020,16 +1021,16 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   }
 
   function fadeIn(n, ms) {
-    n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: ms || 220, easing: 'ease-out' });
+    n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: ms || QUICK, easing: 'ease-out' });
   }
   function fill(n) {
     n.animate(still.matches ? [{ opacity: .3 }, { opacity: 1 }] : [{ opacity: .3, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }],
-      { duration: 260, easing: EASE });
+      { duration: QUICK, easing: EASE });
   }
 
   function rise(b) {
     b.animate(still.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }],
-      { duration: 420, easing: EASE });
+      { duration: MOVE, easing: EASE });
   }
 
   // Every stone glides from where it stood to where it now belongs; a new one rises out of the ground, and one
@@ -1040,15 +1041,15 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     Object.keys(stones).forEach(function (id) {
       var b = stones[id], was = before[id];
       if (!was) { rise(b); return; }
-      if (was.kind !== b.dataset.kind) { b.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' }); }
+      if (was.kind !== b.dataset.kind) { b.animate([{ opacity: .7 }, { opacity: 1 }], { duration: MOVE, easing: 'ease-out' }); }
       if (still.matches) { return; }
       var r = b.getBoundingClientRect();
       var dx = was.x - (r.left - box.left), dy = (box.bottom - r.top) - was.up;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { return; }
       // Far jumps would streak across the screen; those only fade in.
-      if (Math.abs(dy) > window.innerHeight) { fadeIn(b, 300); return; }
+      if (Math.abs(dy) > window.innerHeight) { fadeIn(b, MOVE); return; }
       b.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)' + (b === dropped ? ' scale(1.07)' : '') }, { transform: 'none' }],
-        { duration: b === dropped ? 320 : 460, easing: EASE });
+        { duration: MOVE, easing: EASE });
     });
   }
 
@@ -1059,7 +1060,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     b.disabled = true;
     var end = function () { b.remove(); };
     if (still.matches) { end(); return; }
-    b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.92)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' })
+    b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.92)' }], { duration: QUICK, easing: 'ease-in', fill: 'forwards' })
       .finished.then(end, end);
   }
 
@@ -1536,7 +1537,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       chip.appendChild(input);
       when.appendChild(chip);
       if (m.start) {
-        var clear = button('clear', '×', 'Remove the start date', function () {
+        var clear = crossButton('clear', 'Remove the start date', function () {
           send('PATCH', '/api/milestones/' + m.id, { start: '' });
         });
         when.appendChild(clear);
@@ -1598,7 +1599,6 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         var input = renameInput(s.title, function (title) {
           return send('PATCH', '/api/steps/' + s.id, { title: title });
         }, '');
-        input.style.flex = '1';
         row.appendChild(input);
       } else {
         var name = el('span', 'name', s.title);
@@ -1611,7 +1611,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         name.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rename(); } });
         row.appendChild(name);
       }
-      row.appendChild(button('x', '×', 'Remove ' + s.title, function () {
+      row.appendChild(crossButton('x', 'Remove ' + s.title, function () {
         deleteLater('step', s.id, s.title);
       }));
       list.appendChild(row);
@@ -1627,7 +1627,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (tk && !w.on) { fill(tk); }
       if (still.matches) { return; }
       var by = w.top - s.offsetTop;
-      if (Math.abs(by) >= 1) { s.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }], { duration: 360, easing: EASE }); }
+      if (Math.abs(by) >= 1) { s.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE }); }
     });
   }
 
@@ -1921,6 +1921,15 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var b = button('btn icon ' + cls, '', label, onClick);
     b.innerHTML = svg;
     b.setAttribute('aria-label', label);
+    return b;
+  }
+
+  // A cross drawn like the other icons, for taking a stepping stone or the start date away.
+  var CROSS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+  function crossButton(cls, label, onClick) {
+    var b = button(cls, '', label, onClick);
+    b.innerHTML = CROSS;
     return b;
   }
 
