@@ -1355,7 +1355,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     grip.appendChild(sub);
     var body = el('div', 's-body'), steps = el('div', 'steps'), foot = el('div', 's-foot');
     body.appendChild(el('div', 'label', 'Stepping stones'));
-    body.appendChild(steps);
+    var group = el('div', 'group');   // the stepping stones and the empty line share one card
+    group.appendChild(steps);
+    body.appendChild(group);
     // A new stepping stone is written on one more, empty line at the end of the list: an unticked
     // stone and room to type, nothing else. Return (or leaving the line) adds it, and the line is ready for the next.
     var addStep = el('form', 'step addstep');
@@ -1386,7 +1388,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     });
     stepInput.addEventListener('blur', addTyped);
     addStep.addEventListener('click', function () { stepInput.focus(); });
-    body.appendChild(addStep);
+    group.appendChild(addStep);
     panel.appendChild(grip);
     panel.appendChild(body);
     panel.appendChild(foot);
