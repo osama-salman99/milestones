@@ -24,6 +24,7 @@
     --tint: rgba(255, 255, 255, .14);   /* the soft fill of a second button or a field on the sheet; nothing has an outline */
     --shine: rgba(255, 255, 255, .16);   /* the thin light along the top edge of what floats */
     --float-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px rgba(0, 0, 0, .24);
+    --shadow-bar: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .4), 0 6px 14px rgba(0, 0, 0, .34), 0 16px 36px rgba(0, 0, 0, .3);
     --foot: #0B1634;   /* what the garden fades into behind the add field */
     --r-sheet: 32px;
     --r-card: 24px;
@@ -107,6 +108,7 @@
         --tint: rgba(55, 50, 42, .1);
         --shine: rgba(255, 255, 255, .9);
         --float-shadow: 0 1px 2px rgba(40, 60, 35, .1), 0 8px 24px rgba(40, 60, 35, .16);
+        --shadow-bar: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(40, 60, 35, .14), 0 6px 14px rgba(40, 60, 35, .13), 0 16px 36px rgba(40, 60, 35, .13);
         --foot: #7DBB55;
 
         --c-sky: #4A9FE0;
@@ -674,21 +676,37 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .pushask.bad .t { color: color-mix(in srgb, var(--ember) 65%, var(--text)); font-weight: 600; }
 
 /* ── adding: one field and the lit button ── */
-.add { display: flex; gap: 10px; max-width: 728px; margin: 0 auto; }
+.add { display: flex; gap: 6px; max-width: 728px; margin: 0 auto; padding: 6px; border-radius: var(--bar-round); background: var(--float); box-shadow: var(--shadow-bar); pointer-events: auto; }
 
-/* The add field floats over the foot of the garden, which fades away behind it: no strip, no edge. While the keyboard
-   is open it sits right on top of the keys, without the home-bar gap. */
+/* The bar at the foot stands where every app's does (Cart's is the model). --bar-low is the gap under it, --bar-in the gap at
+   its sides: in a browser, just past the version tag. On an iPhone's home screen the tag is a band round the screen's
+   corner, turning about a point 62px in from both edges; the bar is 26px in with lower corners of 36px, so they turn about
+   that same point and the gap to the tag is even all along the curve. */
+:root { --bar-low: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --bar-in: 40px; --bar-round: 999px; }
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 719px) { :root { --bar-low: 26px; --bar-in: 26px; --bar-round: 22px 22px 36px 36px; } }
+@media (orientation: portrait) and (max-width: 719px) { html.ios-app { --bar-low: 26px; --bar-in: 26px; --bar-round: 22px 22px 36px 36px; } }
+/* The add bar, one raised piece holding the field and its button, floats over the foot of the garden, which fades away
+   under it: no strip, no edge. While the keyboard is open it sits right on top of the keys, without the home-bar gap. */
+.wrap::after { content: ''; position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: calc(var(--bar-low) + 82px); pointer-events: none;
+    background: linear-gradient(to top, var(--foot) 0%, color-mix(in srgb, var(--foot) 88%, transparent) 45%, color-mix(in srgb, var(--foot) 50%, transparent) 74%, color-mix(in srgb, var(--foot) 14%, transparent) 92%, transparent 100%); }
 .dock {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 25;
-    /* 24px on top: the fade starts there, clear of the field and the button. */
-    padding: 24px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-    background: linear-gradient(to top, var(--foot) 0%, color-mix(in srgb, var(--foot) 88%, transparent) 45%, color-mix(in srgb, var(--foot) 50%, transparent) 74%, color-mix(in srgb, var(--foot) 14%, transparent) 92%, transparent 100%);
+    /* 24px on top: the garden's fade starts there, clear of the bar. Only the bar itself takes taps. */
+    padding: 24px calc(16px + env(safe-area-inset-right)) var(--bar-low) calc(16px + env(safe-area-inset-left));
+    pointer-events: none;
 }
-.keys .dock { padding-bottom: 10px; }
+/* On a phone it stands beside the version tag. */
+@media (orientation: portrait) and (max-width: 719px) {
+    .dock { padding-left: var(--bar-in); padding-right: var(--bar-in); }
+}
+/* A tap on the bar is the bar's: the version tag's tap area, the whole corner, stops short of it (osmosis-badge.js). */
+@media (display-mode: standalone) and (orientation: portrait) and (max-width: 719px) { #osmosis-ver { --tag-area: var(--tag-ring); } }
+.keys .dock { padding: 24px 12px 10px; }
+.keys .add { border-radius: 999px; }
 /* With the keyboard open the whole app is fitted into the part of the screen still showing: the
    name at the top of it, the add field on top of the keys, the garden scrolling between. */
 .keys .wrap { position: absolute; top: var(--shown-top, 0px); left: 0; right: 0; height: var(--shown-height, 100vh); }
@@ -700,7 +718,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     z-index: 30;
     left: calc(16px + env(safe-area-inset-left));
     right: calc(16px + env(safe-area-inset-right));
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(var(--bar-low) + 70px);
     max-width: 440px;
     margin: 0 auto;
     display: flex;
@@ -725,7 +743,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 @keyframes toast-fade { from { opacity: 0; } }
 .keys .toast { display: none; }
 /* Add is a round button with a plus, as tall as the field beside it. */
-.btn.round { flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; box-shadow: var(--float-shadow); }
+.btn.round { flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; }
 .input {
     flex: 1;
     min-width: 0;
@@ -737,8 +755,8 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     background: var(--tint);
     color: var(--text);
 }
-/* The add field is a capsule, as round as the button beside it. */
-.dock .input { padding: 11px 20px; border-radius: 999px; background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); }
+/* The add field has no fill of its own: the bar is its surface. */
+.dock .input { padding: 11px 16px; border-radius: 999px; background: none; }
 .input::placeholder { color: var(--soft); }
 .input:focus { outline: 2px solid color-mix(in srgb, var(--text) 50%, transparent); outline-offset: 0; }
 
@@ -1019,9 +1037,9 @@ a { color: var(--gold-ink); }
        the foot of the garden. */
     .barline { max-width: none; justify-content: flex-start; gap: 22px; padding-right: 460px; }
     .notice, .pushask { margin-left: 0; margin-right: 0; }
-    .dock, .keys .dock { left: auto; right: 0; bottom: auto; top: calc(var(--shown-top, 0px) + clamp(14px, 4vw / var(--z, 1), 32px) + env(safe-area-inset-top) - 4px);
-        width: calc(440px + env(safe-area-inset-right)); padding: 0 calc(16px + env(safe-area-inset-right)) 0 0;
-        background: none; }
+    .dock, .keys .dock { left: auto; right: 0; bottom: auto; top: calc(var(--shown-top, 0px) + clamp(14px, 4vw / var(--z, 1), 32px) + env(safe-area-inset-top) - 10px);
+        width: calc(440px + env(safe-area-inset-right)); padding: 0 calc(16px + env(safe-area-inset-right)) 0 0; }
+    .wrap::after { display: none; }
     .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
     .stone .name { font-size: 16px; }
 }
@@ -1053,10 +1071,11 @@ html { --z: 1; }
     .btn.way { position: fixed; right: var(--edge); bottom: calc(74px + env(safe-area-inset-bottom)); flex-direction: column; justify-content: center;
         gap: 2px; width: 56px; height: 56px; padding: 0; background: var(--solid); font-size: 12px; }
 
-    html:not(.keys) .dock { left: auto; right: var(--edge); bottom: calc(8px + env(safe-area-inset-bottom)); width: 56px; padding: 0;
-        background: none; }
-    html:not(.keys) .dock .btn.round { width: 56px; height: 56px; }
-    html:not(.keys) .dock .input { position: absolute; right: 68px; bottom: 4px; height: 48px; width: min(420px, 60vw); opacity: 0; translate: 16px 0; pointer-events: none;
+    html:not(.keys) .dock { left: auto; right: var(--edge); bottom: calc(8px + env(safe-area-inset-bottom)); width: 56px; padding: 0; }
+    html:not(.keys) .add { padding: 0; border-radius: 999px; background: none; box-shadow: none; }
+    html:not(.keys) .wrap::after { display: none; }
+    html:not(.keys) .dock .btn.round { width: 56px; height: 56px; box-shadow: var(--float-shadow); }
+    html:not(.keys) .dock .input { position: absolute; right: 68px; bottom: 4px; height: 48px; width: min(420px, 60vw); background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); opacity: 0; translate: 16px 0; pointer-events: none;
         transition: opacity var(--quick) ease-out, translate var(--quick) var(--ease); }
     html:not(.keys) .dock .input:is(:focus, :not(:placeholder-shown)) { opacity: 1; translate: none; pointer-events: auto; }
     .dock .add { max-width: none; }
