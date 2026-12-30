@@ -293,6 +293,18 @@ body {
 .path .fringe.r { stroke-dashoffset: 17; }
 .path .fringe.b.r { stroke-dashoffset: 52; }
 .path .fringe.c.r { stroke-dashoffset: 121; }
+/* ── What moves ── A part never moves or fades by `transform`, `scale` or `opacity` itself, but by one of these numbers.
+   For as long as a transform or a fade runs the browser cuts the page into new drawings, that part and whatever lies over
+   it, and on a tablet a drawing made anew was missing for a frame or two: a flash, at the start and again at the end. A
+   number that changes only paints. What is large (the sheet, the dimming behind it, the cat) and what never stops moving
+   has a drawing of its own for good. Scripts move things by `paintMove`. */
+@property --push { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --size { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --slide-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
 /* The sky over the far end of the path, as wide as the screen. It starts well above the garden, so pulling the
    page down past its top shows more sky, never the grass colour. */
 .sky {
@@ -324,16 +336,18 @@ body {
 @media (prefers-color-scheme: dark) { .d.glow { opacity: .9; } .halo { opacity: .9; } }
 
 /* What moves by itself, only while it is on screen: grass sways, mist drifts, the pond ripples, a koi turns,
-   the stream runs, lanterns flicker. Each is moved as a whole picture, so the phone's graphics chip does it. */
+   the stream runs, lanterns flicker. Each is moved as a whole picture, so the phone's graphics chip does it.
+   Off the screen each is held still, not ended: ending one made the browser draw what lies over it anew, and the garden
+   blinked as it scrolled. An iPhone does not blink, and there it ends, so it holds no picture nobody sees. */
 .sway { transform-origin: 50% 100%; }
-.sway.on { animation: sway var(--t, 5.2s) ease-in-out var(--dl, 0s) infinite alternate; }
+.sway { animation: sway var(--t, 5.2s) ease-in-out var(--dl, 0s) infinite alternate paused; }
 @keyframes sway { from { transform: rotate(-2.6deg); } to { transform: rotate(3.2deg); } }
-.drift.on { animation: drift var(--t, 46s) ease-in-out infinite alternate; }
+.drift { animation: drift var(--t, 46s) ease-in-out infinite alternate paused; }
 @keyframes drift { from { transform: translate3d(-14px, 0, 0); } to { transform: translate3d(22px, 0, 0); } }
 .ripple { opacity: 0; }
-.ripple.on { animation: ripple 5.4s ease-out var(--dl, 0s) infinite; }
+.ripple { animation: ripple 5.4s ease-out var(--dl, 0s) infinite paused; }
 @keyframes ripple { 0% { transform: scale(.35); opacity: 0; } 12% { opacity: .9; } 70% { opacity: 0; } 100% { transform: scale(1.25); opacity: 0; } }
-.koi.on { animation: koi 19s ease-in-out infinite; }
+.koi { animation: koi 19s ease-in-out infinite paused; }
 @keyframes koi {
     0% { transform: translate3d(0, 0, 0) rotate(0deg); }
     22% { transform: translate3d(34px, -9px, 0) rotate(-16deg); }
@@ -343,12 +357,14 @@ body {
     90% { transform: translate3d(-8px, 4px, 0) rotate(330deg); }
     100% { transform: translate3d(0, 0, 0) rotate(360deg); }
 }
-.flow.on { animation: flow 16s linear infinite; }
+.flow { animation: flow 16s linear infinite paused; }
 @keyframes flow { to { transform: translate3d(-240px, 0, 0); } }
 @media (prefers-color-scheme: dark) {
-    .d.glow.on, .halo.on { animation: flicker 3.4s ease-in-out infinite alternate; }
+    .d.glow, .halo { animation: flicker 3.4s ease-in-out infinite alternate paused; }
 }
 @keyframes flicker { from { opacity: .62; } 40% { opacity: .95; } to { opacity: .78; } }
+.live.on, .stone.on .tuft { animation-play-state: running; }
+@supports (-webkit-touch-callout: none) { .live:not(.on), .stone:not(.on) .tuft { animation: none; } }
 
 /* ── A milestone: a standing stone with its date and name carved in ── */
 .stone {
@@ -368,7 +384,10 @@ body {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    transition: transform var(--quick) var(--ease), scale var(--quick) var(--ease);
+    translate: var(--slide-x) var(--slide-y);
+    scale: var(--size);
+    transform: scale(var(--push));
+    transition: --push var(--quick) var(--ease), --slide-y var(--quick) var(--ease), --size var(--quick) var(--ease);
 }
 .stone .slab { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 /* The carved words keep to the calm middle of the slab. */
@@ -418,13 +437,13 @@ body {
 .stone .tuft { position: absolute; bottom: -3px; overflow: visible; pointer-events: none; transform-origin: 50% 100%; }
 .stone.left .tuft { right: -14px; }
 .stone.right .tuft { left: -14px; }
-.stone.on .tuft { animation: sway var(--t, 5.2s) ease-in-out var(--dl, 0s) infinite alternate; }
+.stone .tuft { animation: sway var(--t, 5.2s) ease-in-out var(--dl, 0s) infinite alternate paused; }
 .stone .moss { position: absolute; bottom: -2px; overflow: visible; pointer-events: none; display: none; }
 .stone.left .moss { left: -6px; }
 .stone.right .moss { right: -6px; }
 .stone.quiet .moss { display: block; }
 .stone:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 46% 46% 12px 12px / 34% 34% 12px 12px; }
-.stone:active { transform: scale(.97); transition-duration: var(--press); }
+.stone:active { --push: .97; transition-duration: var(--press); }
 /* With motion turned down the stone does not shrink under the finger; it dims instead, so a press still shows. */
 @media (prefers-reduced-motion: reduce) { .stone:active { opacity: .78; } }
 
@@ -434,11 +453,11 @@ body {
     --c-stone: #5B5F66; --c-stone2: #4C5057; --c-stone3: #6A6E75; --c-stone4: #3D4046;
     --c-leaf: #4E5A58; --c-leaf2: #434E4D; --c-leaf3: #394342; --c-leaf4: #2F3837;
     --c-carve: #D2D5DA; --c-carve-lit: rgba(0, 0, 0, .35);
-    scale: .9;
+    --size: .9;
 }
 .stone.reached .slab { opacity: .55; }
 .stone.reached .tuft, .stone.reached .moss { opacity: .45; }
-.stone.reached::before { opacity: .35; }
+.stone.reached::before { --show: .35; }
 .stone.reached .date::before {
     content: '';
     display: inline-block;
@@ -468,8 +487,8 @@ body {
 }
 
 /* Holding a stone that is still ahead picks it up; the others step aside to make room. */
-#scene.sorting .stone { transition: transform var(--move) var(--ease), scale var(--quick) var(--ease); }
-#scene.sorting .stone.lifted { z-index: 5; scale: 1.07; cursor: grabbing; transition: scale var(--quick) var(--ease); }
+#scene.sorting .stone { transition: --slide-x var(--move) var(--ease), --slide-y var(--move) var(--ease), --push var(--move) var(--ease), --size var(--quick) var(--ease); }
+#scene.sorting .stone.lifted { z-index: 5; --push: 1; --size: 1.07; cursor: grabbing; transition: --size var(--quick) var(--ease); }
 /* The stone's shadow on the grass, the sun being up on the left: a soft patch under its foot, which drops away
    and spreads when the stone is lifted. It comes before the slab, so it lies under it. */
 .stone::before {
@@ -481,10 +500,12 @@ body {
     height: 22px;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--c-cast), transparent);
-    transition: transform var(--quick) ease, opacity var(--quick) ease;
+    transform: translateY(var(--slide-y)) scale(var(--push));
+    opacity: var(--show);
+    transition: --slide-y var(--quick) ease, --push var(--quick) ease, --show var(--quick) ease;
     pointer-events: none;
 }
-.stone.lifted::before { transform: translateY(12px) scale(1.12); opacity: .8; }
+.stone.lifted::before { --slide-y: 12px; --push: 1.12; --show: .8; }
 
 /* Nothing ahead: a place marked out for the next stone, with the app's flag. A tap puts the cursor in the add field. */
 .spot {
@@ -504,12 +525,13 @@ body {
     gap: 6px;
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform var(--quick) var(--ease), background var(--quick) ease;
+    scale: var(--push);
+    transition: --push var(--quick) var(--ease), background var(--quick) ease;
 }
 .spot[hidden] { display: none; }
 .spot svg { display: block; overflow: visible; }
 .spot .say { font-size: 14px; font-weight: 500; letter-spacing: 0; line-height: 1.2; }
-.spot:active { transform: scale(.97); background: color-mix(in srgb, var(--solid) 70%, transparent); transition-duration: var(--press); }
+.spot:active { --push: .97; background: color-mix(in srgb, var(--solid) 70%, transparent); transition-duration: var(--press); }
 .spot:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* ── The cat ── stays still on the screen while the garden moves under her; only her legs walk. She is drawn
@@ -517,19 +539,20 @@ body {
    The one that fits shows at once and the one before fades away over it, so the grass never shows through. */
 #cat { position: absolute; left: 0; top: 0; width: 128px; height: 96px; z-index: 6; pointer-events: none; will-change: transform; }
 #cat svg { display: block; width: 128px; height: 96px; overflow: visible; }
-#cat-up, #cat-down, #cat-sit { opacity: 0; transition: opacity 140ms ease; }
-#cat svg.up:not(.sitting) #cat-up, #cat svg.down:not(.sitting) #cat-down, #cat svg.sitting #cat-sit { opacity: 1; transition: none; }
+#cat-up, #cat-down, #cat-sit { --show: 0; opacity: var(--show); transition: --show 140ms ease; }
+#cat svg.up:not(.sitting) #cat-up, #cat svg.down:not(.sitting) #cat-down, #cat svg.sitting #cat-sit { --show: 1; transition: none; }
 #cat .hop { position: relative; }
 #cat .shade { position: absolute; left: 27%; right: 24%; bottom: -3px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, var(--c-cast), transparent); z-index: -1; }
-/* Sitting, its tail tip sways and it blinks now and then. */
+/* Sitting, its tail tip sways and it blinks now and then; walking, both wait (see What moves by itself). */
 #cat-sit-tail { transform-box: view-box; }
 #cat-sit-tail { transform-origin: 73px 79.5px; }
-#cat svg.sitting #cat-sit-tail { animation: tail 3.8s ease-in-out infinite alternate; }
+#cat-sit-tail { animation: tail 3.8s ease-in-out infinite alternate paused; }
 @keyframes tail { from { transform: rotate(4deg); } to { transform: rotate(-6deg); } }
 /* A blink swaps the open eyes for closed ones for 140 ms: opacity only, which the iPhone draws as meant. */
 #cat-sit-lids { opacity: 0; }
-#cat svg.sitting #cat-sit-eyes { animation: eyes 5.6s step-end infinite; }
-#cat svg.sitting #cat-sit-lids { animation: lids 5.6s step-end infinite; }
+#cat-sit-eyes { animation: eyes 5.6s step-end infinite paused; }
+#cat-sit-lids { animation: lids 5.6s step-end infinite paused; }
+#cat svg.sitting :is(#cat-sit-tail, #cat-sit-eyes, #cat-sit-lids) { animation-play-state: running; }
 @keyframes eyes { 0% { opacity: 1; } 95% { opacity: 0; } 97.5% { opacity: 1; } }
 @keyframes lids { 0% { opacity: 0; } 95% { opacity: 1; } 97.5% { opacity: 0; } }
 /* While the keyboard is up the garden is only a strip; the cat waits out of sight. */
@@ -587,10 +610,10 @@ h1 { font-size: 29px; font-weight: 500; letter-spacing: -.01em; line-height: 1.1
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 728px; margin: 0 auto; }
 /* The way back to today: it shows only while the cat's place is out of step with the page, with an arrow pointing there. */
-.btn.way { display: inline-flex; align-items: center; gap: 5px; color: var(--text); background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); opacity: 0; visibility: hidden; transition: opacity var(--quick) ease, visibility 0s linear var(--quick), background var(--quick) ease, transform var(--quick) var(--ease); }
-.btn.way.on { opacity: 1; visibility: visible; transition-delay: 0s; }
-.btn.way .dir { flex: none; transition: transform var(--quick) ease; }
-.btn.way.up .dir { transform: rotate(180deg); }
+.btn.way { display: inline-flex; align-items: center; gap: 5px; color: var(--text); background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); --show: 0; opacity: var(--show); visibility: hidden; transition: --show var(--quick) ease, visibility 0s linear var(--quick), background var(--quick) ease, --push var(--quick) var(--ease); }
+.btn.way.on { --show: 1; visibility: visible; transition-delay: 0s; }
+.btn.way .dir { flex: none; rotate: var(--turn); transition: --turn var(--quick) ease; }
+.btn.way.up .dir { --turn: 180deg; }
 
 /* ── buttons ── capsules with a soft fill and no outline; the main one is filled in Milestones' colour. */
 .btn {
@@ -604,9 +627,10 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background var(--quick) ease, box-shadow var(--quick) ease, transform var(--quick) var(--ease);
+    scale: var(--push);
+    transition: background var(--quick) ease, box-shadow var(--quick) ease, --push var(--quick) var(--ease);
 }
-.btn:active { transform: scale(.97); transition-duration: var(--press); }
+.btn:active { --push: .97; transition-duration: var(--press); }
 .btn.primary {
     background: var(--gold);
     color: #1A1408;
@@ -616,7 +640,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
 /* .btn's display would otherwise override the hidden attribute and show "Turn on" after notifications were refused. */
 .btn[hidden] { display: none; }
-.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.btn:disabled { opacity: .5; cursor: default; --push: 1; box-shadow: none; }
 .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* The sheet's main button fills its width, under the thumb. */
 .btn.wide { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; }
@@ -729,6 +753,8 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     background: var(--solid);
     color: var(--text);
     box-shadow: inset 0 1px 0 var(--shine), 0 14px 40px var(--shadow);
+    opacity: var(--show);
+    translate: 0 var(--slide-y);
     animation: toast-in var(--quick) var(--ease);
     transition: bottom var(--move) var(--ease);
 }
@@ -737,10 +763,10 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .toast[hidden] { display: none; }
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast .undo { flex: none; min-height: 44px; font-weight: 800; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-in { from { --show: 0; --slide-y: 12px; } }
 .toast.closing { animation: toast-out var(--quick) ease-in forwards; }
-@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
-@keyframes toast-fade { from { opacity: 0; } }
+@keyframes toast-out { to { --show: 0; --slide-y: 8px; } }
+@keyframes toast-fade { from { --show: 0; } }
 .keys .toast { display: none; }
 /* Add is a round button with a plus, as tall as the field beside it. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; }
@@ -762,7 +788,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 
 /* ── A stone opened: the shared bottom sheet ── its stepping stones, when to start, and what can be done to it.
    It hangs on <html>, outside the body, so it brings the body's type with it. */
-.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .5); opacity: 0; transition: opacity var(--move) ease; }
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(8, 6, 3, .5); opacity: 0; will-change: opacity; transition: opacity var(--move) ease; }
 .scrim.on { opacity: 1; }
 .sheet {
     position: fixed;
@@ -786,7 +812,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     /* The thin light line gives the dark sheet an edge against the dimmed garden. */
     box-shadow: 0 -10px 40px -20px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .14);
-    transform: translateY(100%);
+    transform: translateY(100%);   /* osmosis-sheet.js moves it, and keeps it a drawing of its own */
     transition: transform var(--move) var(--ease);
 }
 .sheet.on { transform: none; }
@@ -861,7 +887,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 /* A dotted trail from each stone down to the next, ending at the empty line for a new one. */
 .step:not(.addstep)::before { content: ''; position: absolute; left: 26px; top: 37px; bottom: -14px; border-left: 2px dotted color-mix(in srgb, var(--text) 30%, transparent); pointer-events: none; }
 /* Finished stones fade the further up they sit (the page sets how far for each). */
-.step.done .tick, .step.done .name { opacity: var(--fade, 1); transition: opacity var(--quick) ease; }
+.step.done .tick, .step.done .name { --show: var(--fade, 1); opacity: var(--show); transition: --show var(--quick) ease; }
 .step .name { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; border-radius: 8px; }
 /* The name is tapped to rename it: its touch area is the whole line. */
 .step span.name { position: relative; }
@@ -870,7 +896,7 @@ html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area
 .step.done .name { color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
 /* A stepping stone still to cross is picked up by holding it, to change which one comes next. */
 .step[data-sid]:not(.done) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.steps.sorting .step { transition: transform var(--move) var(--ease); }
+.steps.sorting .step { translate: 0 var(--slide-y); transition: --slide-y var(--move) var(--ease); }
 .steps.sorting .step.lifted {
     z-index: 2;
     border-radius: var(--r-in);
@@ -991,7 +1017,7 @@ a { color: var(--gold-ink); }
     .btn.way:hover { background: color-mix(in srgb, var(--text) 10%, var(--float)); }
     .btn.icon.danger:hover { background: color-mix(in srgb, var(--ember) 32%, transparent); }
     .btn.primary:hover { box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 45%, transparent); }
-    .stone:hover { transform: translateY(-2px); }
+    .stone:hover { --slide-y: -2px; }
     .spot:hover { background: rgba(var(--lift), .05); }
     .tick:hover { border-color: var(--text); }
     .when:hover { background: rgba(var(--lift), .2); }
@@ -1008,12 +1034,12 @@ a { color: var(--gold-ink); }
 .tick:active { border-color: var(--text); background: color-mix(in srgb, var(--text) 18%, transparent); transition-duration: var(--press); }
 .x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: var(--press); }
 .s-title .title:active { background: rgba(var(--lift), .08); }
-.step .name:not(input):active { opacity: .6; }
+.step .name:not(input):active { --show: .6; opacity: var(--show); }
 
 @media (prefers-reduced-motion: reduce) {
-    .btn, .btn.primary:hover, .btn:active, .stone, .stone:active, .stone:hover, .spot { transition: none; transform: none; }
+    .btn, .btn.primary:hover, .btn:active, .stone, .stone:active, .stone:hover, .spot, .spot:active { transition: none; --push: 1; --slide-y: 0px; }
     #scene.sorting .stone, #scene.sorting .stone.lifted, .steps.sorting .step { transition: none; scale: none; }
-    .sway.on, .drift.on, .ripple.on, .koi.on, .flow.on, .d.glow.on, .halo.on, .stone.on .tuft, #cat svg.sitting #cat-sit-tail, #cat svg.sitting #cat-sit-eyes, #cat svg.sitting #cat-sit-lids { animation: none; }
+    .live, .stone .tuft, #cat-sit-tail, #cat-sit-eyes, #cat-sit-lids { animation: none !important; }
     #air { display: none; }
     #cat-up, #cat-down, #cat-sit { transition: none; }
     .toast { animation: toast-fade var(--quick) ease-out; }
@@ -1075,9 +1101,9 @@ html { --z: 1; }
     html:not(.keys) .add { padding: 0; border-radius: 999px; background: none; box-shadow: none; }
     html:not(.keys) .wrap::after { display: none; }
     html:not(.keys) .dock .btn.round { width: 56px; height: 56px; box-shadow: var(--float-shadow); }
-    html:not(.keys) .dock .input { position: absolute; right: 68px; bottom: 4px; height: 48px; width: min(420px, 60vw); background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); opacity: 0; translate: 16px 0; pointer-events: none;
-        transition: opacity var(--quick) ease-out, translate var(--quick) var(--ease); }
-    html:not(.keys) .dock .input:is(:focus, :not(:placeholder-shown)) { opacity: 1; translate: none; pointer-events: auto; }
+    html:not(.keys) .dock .input { position: absolute; right: 68px; bottom: 4px; height: 48px; width: min(420px, 60vw); background: var(--float); box-shadow: inset 0 1px 0 var(--shine), var(--float-shadow); --show: 0; --slide-x: 16px; opacity: var(--show); translate: var(--slide-x) 0; pointer-events: none;
+        transition: --show var(--quick) ease-out, --slide-x var(--quick) var(--ease); }
+    html:not(.keys) .dock .input:is(:focus, :not(:placeholder-shown)) { --show: 1; --slide-x: 0px; pointer-events: auto; }
     .dock .add { max-width: none; }
     .keys .bar { display: none; }
 

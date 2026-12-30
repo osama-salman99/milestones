@@ -1020,16 +1020,45 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     return at;
   }
 
+  // Moves or fades one part by the numbers registered in app.css (which says why): x and y in px, push (its size) and show
+  // (0 to 1). The styles it needs stay on it only while it runs. An iPhone moves it by the real thing instead: nothing
+  // blinks there, and that runs smoothly beside a busy page, which a number does not.
+  var SMOOTH = window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  function paintMove(n, frames, opts) {
+    var has = function (k) { return frames.some(function (f) { return k in f; }); };
+    var used = {};
+    if (has('y')) { used.translate = 'var(--slide-x) var(--slide-y)'; }
+    if (has('push')) { used.transform = 'scale(var(--push))'; }
+    if (has('show')) { used.opacity = 'var(--show)'; }
+    // One move at a time: a new one ends the last, and takes its styles off.
+    if (n.paintMove) { n.paintMove.cancel(); if (!SMOOTH) { n.style.translate = n.style.transform = n.style.opacity = ''; } }
+    if (!SMOOTH) { Object.keys(used).forEach(function (k) { n.style[k] = used[k]; }); }
+    var a = n.animate(frames.map(function (f) {
+      var o = {};
+      if ('y' in f) { if (SMOOTH) { o.translate = (f.x || 0) + 'px ' + f.y + 'px'; } else { o['--slide-x'] = (f.x || 0) + 'px'; o['--slide-y'] = f.y + 'px'; } }
+      if ('push' in f) { if (SMOOTH) { o.transform = 'scale(' + f.push + ')'; } else { o['--push'] = f.push; } }
+      if ('show' in f) { o[SMOOTH ? 'opacity' : '--show'] = f.show; }
+      return o;
+    }), opts);
+    n.paintMove = a;
+    a.onfinish = a.oncancel = function () {
+      if (n.paintMove !== a || (a.playState === 'finished' && opts.fill)) { return; }
+      n.paintMove = null;
+      if (!SMOOTH) { Object.keys(used).forEach(function (k) { n.style[k] = ''; }); }
+    };
+    return a;
+  }
+
   function fadeIn(n, ms) {
-    n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: ms || QUICK, easing: 'ease-out' });
+    paintMove(n, [{ show: 0 }, { show: +getComputedStyle(n).opacity }], { duration: ms || QUICK, easing: 'ease-out' });
   }
   function fill(n) {
-    n.animate(still.matches ? [{ opacity: .3 }, { opacity: 1 }] : [{ opacity: .3, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }],
+    paintMove(n, still.matches ? [{ show: .3 }, { show: 1 }] : [{ show: .3, push: .6 }, { show: 1, push: 1 }],
       { duration: QUICK, easing: EASE });
   }
 
   function rise(b) {
-    b.animate(still.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }],
+    paintMove(b, still.matches ? [{ show: 0 }, { show: 1 }] : [{ show: 0, y: 16, push: .94 }, { show: 1, y: 0, push: 1 }],
       { duration: MOVE, easing: EASE });
   }
 
@@ -1041,15 +1070,17 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     Object.keys(stones).forEach(function (id) {
       var b = stones[id], was = before[id];
       if (!was) { rise(b); return; }
-      if (was.kind !== b.dataset.kind) { b.animate([{ opacity: .7 }, { opacity: 1 }], { duration: MOVE, easing: 'ease-out' }); }
-      if (still.matches) { return; }
+      var turned = was.kind !== b.dataset.kind, breathe = function () { if (turned) { paintMove(b, [{ show: .7 }, { show: 1 }], { duration: MOVE, easing: 'ease-out' }); } };
+      if (still.matches) { breathe(); return; }
       var r = b.getBoundingClientRect();
       var dx = was.x - (r.left - box.left), dy = (box.bottom - r.top) - was.up;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { return; }
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { breathe(); return; }
       // Far jumps would streak across the screen; those only fade in.
       if (Math.abs(dy) > window.innerHeight) { fadeIn(b, MOVE); return; }
-      b.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)' + (b === dropped ? ' scale(1.07)' : '') }, { transform: 'none' }],
-        { duration: MOVE, easing: EASE });
+      var there = { x: +dx.toFixed(1), y: +dy.toFixed(1) }, home = { x: 0, y: 0 };
+      if (b === dropped) { there.push = 1.07; home.push = 1; }
+      if (turned) { there.show = .7; home.show = 1; }
+      paintMove(b, [there, home], { duration: MOVE, easing: EASE });
     });
   }
 
@@ -1060,7 +1091,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     b.disabled = true;
     var end = function () { b.remove(); };
     if (still.matches) { end(); return; }
-    b.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.92)' }], { duration: QUICK, easing: 'ease-in', fill: 'forwards' })
+    paintMove(b, [{ show: 1, y: 0, push: 1 }, { show: 0, y: 10, push: .92 }], { duration: QUICK, easing: 'ease-in', fill: 'forwards' })
       .finished.then(end, end);
   }
 
@@ -1311,7 +1342,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (e.clientX < mid - 40 || e.clientX > mid + 52 || e.clientY < r.top - 4 || e.clientY > r.bottom + 8) { return; }
     if (Math.abs(page.scrollTop - nowTop()) > 4) { glideTo(nowTop()); return; }
     if (!still.matches) {
-      $('cat').querySelector('.hop').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }],
+      paintMove($('cat').querySelector('.hop'), [{ y: 0 }, { y: -16 }, { y: 0 }],
         { duration: 420, easing: 'cubic-bezier(.3, 0, .4, 1)' });
     }
   });
@@ -1629,7 +1660,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (tk && !w.on) { fill(tk); }
       if (still.matches) { return; }
       var by = w.top - s.offsetTop;
-      if (Math.abs(by) >= 1) { s.animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'none' }], { duration: MOVE, easing: EASE }); }
+      if (Math.abs(by) >= 1) { paintMove(s, [{ y: by }, { y: 0 }], { duration: MOVE, easing: EASE }); }
     });
   }
 
@@ -1704,6 +1735,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     return { low: topOf(place(d.first)) - home + 24, high: topOf(place(d.first + d.ids.length - 1)) - home - 24 };
   }
 
+  // Where a part stands while something is carried: so far from its place, or back in it.
+  function put(n, x, y) {
+    if (y === undefined) { n.style.removeProperty('--slide-x'); n.style.removeProperty('--slide-y'); return; }
+    n.style.setProperty('--slide-x', x + 'px');
+    n.style.setProperty('--slide-y', y + 'px');
+  }
+
   // The carried stone follows the finger up and down the path and leans over to the side of the place it is
   // nearest to; the others move to the places they would get.
   function carryStone(clientY, tick) {
@@ -1718,13 +1756,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     d.to = to;
     var side = leftOf(place(d.first + to)) - leftOf(q0);
     d.x += (side - d.x) * Math.min(1, tick * 0.22);
-    d.el.style.transform = 'translate(' + d.x.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+    put(d.el, d.x.toFixed(1), dy.toFixed(1));
     d.ids.forEach(function (id, j) {
       if (j === d.from) { return; }
       var k = j - (j > d.from ? 1 : 0);
       if (k >= to) { k++; }
       var qa = place(d.first + j), qb = place(d.first + k);
-      stones[id].style.transform = k === j ? '' : 'translate(' + (leftOf(qb) - leftOf(qa)) + 'px, ' + (topOf(qb) - topOf(qa)) + 'px)';
+      put(stones[id], k === j ? 0 : leftOf(qb) - leftOf(qa), k === j ? 0 : topOf(qb) - topOf(qa));
     });
   }
 
@@ -1732,14 +1770,14 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
     var dy = clientY + d.room.scrollTop - d.startY;
     dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
-    d.el.style.transform = 'translateY(' + dy + 'px)';
+    put(d.el, 0, dy);
     // A neighbour makes room once the carried line's edge passes its middle.
     var topEdge = me.top + dy, bottomEdge = topEdge + me.height, to = d.from;
     d.rows.forEach(function (x, i) {
       var r = d.rects[i], theirs = r.top + r.height / 2, shift = 0;
       if (i < d.from && topEdge < theirs) { shift = me.height; to--; }
       if (i > d.from && bottomEdge > theirs) { shift = -me.height; to++; }
-      if (i !== d.from) { x.style.transform = shift ? 'translateY(' + shift + 'px)' : ''; }
+      if (i !== d.from) { put(x, 0, shift); }
     });
     d.to = to;
   }
@@ -1803,7 +1841,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var before = spots();
     scene.classList.remove('sorting');
     d.el.classList.remove('lifted');
-    d.ids.forEach(function (id) { stones[id].style.transform = ''; });
+    d.ids.forEach(function (id) { put(stones[id]); });
     settling = d.el;
     var carried = +d.el.dataset.id;
     if (d.to === d.from) { render(before); keepInView(carried); return; }
